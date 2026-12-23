@@ -41,8 +41,8 @@
   body.dark::before{opacity:.25;mix-blend-mode:screen}
 
   .stage{flex:1;display:flex;min-height:0;position:relative}
-  .timescol{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4vh;padding:.8vh .9vw;background:var(--pill);color:var(--pill-ink);font-family:Montserrat,sans-serif;min-width:64px;align-self:stretch}
-  .timescol .trow{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.7vh .3vw}
+  .timescol{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.4vh;padding:.8vh .9vw;background:var(--pill);color:var(--pill-ink);font-family:Montserrat,sans-serif;min-width:64px;align-self:stretch;position:relative}
+  .timescol .trow{position:absolute;left:0;right:0;top:var(--time-top,27vh);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:.7vh .3vw}
   .timescol .ttime{font-weight:900;font-size:3vh;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
   .timescol .ttime .ap{font-size:.55em;font-weight:700;letter-spacing:.02em;margin-left:.1em;text-transform:lowercase}
   .timescol .tsheet{font-weight:700;font-size:1.2vh;opacity:.7;line-height:1.15}
@@ -154,7 +154,7 @@
   .clock.draw .cdn i{font-style:normal;font-weight:700;opacity:.8}
 
   
-  .topbar{display:none;flex:none;height:var(--tbH,7vh);background:#1e2a38;color:#fff;align-items:center;gap:1.6vw;padding:0 1.6vw;
+  .topbar{display:none;flex:none;height:var(--tbH,7vh);background:#1e2a38;color:#fff;align-items:center;gap:1.2vw;padding:0 1vw;
     font-family:Montserrat,sans-serif;position:relative;z-index:5;box-shadow:0 .4vh 1.2vh rgba(0,0,0,.18);font-size:var(--tbH,7vh);white-space:nowrap;overflow:hidden}
   body.tb .topbar{display:flex}
   body.tb #clock{display:none}
@@ -164,7 +164,7 @@
   .topbar .tbm .nm{overflow:hidden;text-overflow:ellipsis}
   .topbar .tbm .at{font-weight:600;color:#cbd5e1}
   .topbar .tbm .at b{font-weight:900;color:#fff}
-  .topbar .tbt{font-weight:900;font-size:.64em;font-variant-numeric:tabular-nums;padding-right:7vw}
+  .topbar .tbt{font-weight:900;font-size:.64em;font-variant-numeric:tabular-nums;padding-right:2vw}
   .topbar .tbt small{font-size:.42em;margin-left:.25em}
   .topbar .tbt .cl{display:inline-block;width:.35em;text-align:center}
   .topbar .tbt .cl.off{opacity:.25}
@@ -1011,7 +1011,7 @@ var popKey = '', popTimer = null;
     try { var adUrlEl = document.getElementById('adUrl'); if (adUrlEl && adUrlEl.parentNode) adUrlEl.parentNode.insertAdjacentHTML('afterend', "<div style='padding:6px 0'><label style='color:rgba(240,244,248,.66);font-size:13px'>Zoom <input id='adZoom' type='number' min='0.3' max='5' step='0.1' value='" + (TRYO.adZoom || 1) + "' style='width:70px;padding:4px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;margin-left:6px'></label></div>"); } catch(e){}
     var zoomEl = document.getElementById('adZoom'); if (zoomEl) zoomEl.addEventListener('change', function(){ TRYO.adZoom = parseFloat(zoomEl.value)||1; try { localStorage.setItem('tryo', JSON.stringify(TRYO)); } catch(e2){} redraw(); });
 
-    var redraw = function(){ if (!raw) return; live = tryView(raw); lastKey = ''; render(); };
+    var redraw = function(){ if (!raw) return; live = tryView(raw); lastKey = ''; render(); if (typeof paint === 'function') paint(); };
     var paint = function(){
       [].forEach.call(p.querySelectorAll('[data-k]'), function(r){ r.classList.toggle('on', !!TRYO[r.dataset.k]); r.setAttribute('aria-checked', !!TRYO[r.dataset.k]); });
       [].forEach.call(p.querySelectorAll('[data-th]'), function(r){ r.classList.toggle('on', TRYO.theme === r.dataset.th); r.setAttribute('aria-checked', TRYO.theme === r.dataset.th); });
@@ -1024,7 +1024,7 @@ var popKey = '', popTimer = null;
         var showTimes = !(TRYO.times === false || TRYO.times === '0' || TRYO.times === 'false');
         var hasCcm = !!(raw && raw.ccmBlocks && raw.ccmBlocks.length);
         tc.style.display = (showTimes && hasCcm) ? '' : 'none';
-        if (showTimes && hasCcm) drawCcmTimes(raw.ccmBlocks, raw.ccmCurIdx || 0);
+        if (showTimes && hasCcm) drawCcmTimes((live && live.ccmBlocks) || raw.ccmBlocks, raw.ccmCurIdx || 0);
         else tc.innerHTML = '';
       }
       try { localStorage.setItem('tryo', JSON.stringify(TRYO)); } catch(e) {}
@@ -1047,6 +1047,8 @@ var popKey = '', popTimer = null;
     tShow(8000);
 
     paint();
+    window.addEventListener('resize', function(){ setTimeout(alignTimeCol, 60); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ setTimeout(alignTimeCol, 80); });
 
     function flip(r){
       if (r.dataset.k) TRYO[r.dataset.k] = !TRYO[r.dataset.k];
@@ -1238,6 +1240,18 @@ var popKey = '', popTimer = null;
         };
       });
     }
+    function alignTimeCol(){
+      var tc = document.getElementById('timescol');
+      if (!tc) return;
+      var vs = document.querySelector('.sheet .vs');
+      var tt = tc.querySelector('.ttime');
+      if (!vs || !tt) return;
+      var vr = vs.getBoundingClientRect();
+      var tr = tc.getBoundingClientRect();
+      var th = tt.getBoundingClientRect().height;
+      var top = (vr.top + vr.height / 2 - th / 2) - tr.top;
+      tc.style.setProperty('--time-top', Math.max(0, top) + 'px');
+    }
     function drawCcmTimes(blocks, curIdx){
       var tc = document.getElementById('timescol');
       if (!tc) return;
@@ -1251,6 +1265,7 @@ var popKey = '', popTimer = null;
       row.innerHTML = '<div class="ttime">' + timeHtml + '</div>' +
         '<div class="tsheet">' + escCcm((b.sheets || []).join(' · ')) + '</div>';
       tc.appendChild(row);
+      alignTimeCol();
     }
     function applyCcmHtml(html, silent, quiet){
       var statusEl = document.getElementById('ccmStatus');
@@ -1303,7 +1318,7 @@ var popKey = '', popTimer = null;
       };
       live = tryView(raw);
       render();
-      drawCcmTimes(blocks, curIdx);
+      drawCcmTimes(live.ccmBlocks || blocks, curIdx);
       if (typeof paint === 'function') paint();
       try {
         localStorage.setItem('ccmCache', JSON.stringify({ date: ccmDayKey(new Date()), raw: raw }));
@@ -1458,7 +1473,7 @@ var popKey = '', popTimer = null;
     try {
       var cc = JSON.parse(localStorage.getItem('ccmCache') || 'null');
       if (cc && cc.date === ccmDayKey(new Date()) && cc.raw && cc.raw.current && cc.raw.current.games && cc.raw.current.games.length) {
-        raw = cc.raw; live = tryView(raw); render(); drawCcmTimes(raw.ccmBlocks || [], raw.ccmCurIdx || 0);
+        raw = cc.raw; live = tryView(raw); render(); drawCcmTimes((live && live.ccmBlocks) || [], raw.ccmCurIdx || 0);
         if (typeof paint === 'function') paint();
       }
     } catch (e) {}
