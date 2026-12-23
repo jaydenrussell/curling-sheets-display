@@ -1,6 +1,4 @@
-/* IceSheets — picture backgrounds ("scenes") for the ad maker, v1.6; v1.8: 28 more, and menu scenes.
-   Holidays, curling, food and drink, party and events. Each is a 1200 x 2000 SVG: sky and big shapes at
-   the top, the scene along the bottom, a calmer middle where the words go. */
+
 (function () {
   var W = 1200, H = 2000;
   function rnd(seed) { var s = seed; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
@@ -120,7 +118,7 @@
       '<g stroke="#c49a3a" stroke-width="10" fill="none" stroke-linecap="round"><path d="M720 1960 Q700 1820 740 1700 M760 1960 Q770 1820 800 1720 M700 1780 Q660 1740 640 1700 M780 1790 Q820 1750 850 1730"/></g>';
     var r = rnd(21), cols = ['#e07b1a', '#c8462a', '#f0a830', '#a83218'];
     for (var i = 0; i < 26; i++) {
-      var x = r() * W, y = r() * 1250, s = .5 + r() * .9; if (y > 560 && x > 140 && x < 1060) y = y % 560;   // keep the words clear
+      var x = r() * W, y = r() * 1250, s = .5 + r() * .9; if (y > 560 && x > 140 && x < 1060) y = y % 560;   
       o += '<path transform="translate(' + x.toFixed(0) + ' ' + y.toFixed(0) + ') rotate(' + (r() * 360).toFixed(0) + ') scale(' + s.toFixed(2) + ')" d="M0,-50 L7,-33 L17,-38 L14,-13 L30,-25 L27,-18 L42,-15 L35,-3 L40,0 L20,15 L22,25 L2,21 L4,45 L-4,45 L-2,21 L-22,25 L-20,15 L-40,0 L-35,-3 L-42,-15 L-27,-18 L-30,-25 L-14,-13 L-17,-38 L-7,-33 Z" fill="' + cols[i % 4] + '" opacity=".85"/>';
     }
     return o; } };
@@ -216,7 +214,7 @@
     return o; } };
 
 
-  // ── curling scenes ──
+  
   function topStone(x, y, r, col) {
     return '<g transform="translate(' + x + ' ' + y + ')"><circle r="' + (r + 4) + '" fill="rgba(0,0,0,.18)" cx="5" cy="7"/><circle r="' + r + '" fill="#8d969e"/><circle r="' + r * .78 + '" fill="#a9b2ba"/>' +
       '<rect x="' + (-r * .5) + '" y="' + (-r * .12) + '" width="' + r + '" height="' + r * .24 + '" rx="' + r * .12 + '" fill="' + col + '"/><circle r="' + r * .22 + '" fill="' + col + '"/></g>';
@@ -331,7 +329,7 @@
     return o;
   } };
 
-  // ── food and drink ──
+  
   function pint(x, y, s, beer) {
     return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M-60 -260 L60 -260 L48 0 L-48 0 Z" fill="' + (beer || '#f0a830') + '"/><path d="M-60 -260 L60 -260 L58 -222 L-58 -222 Z" fill="#fff8ec"/>' +
       '<ellipse cx="-30" cy="-270" rx="36" ry="22" fill="#fff8ec"/><ellipse cx="18" cy="-276" rx="40" ry="24" fill="#fff8ec"/><path d="M-40 -200 L-34 -30" stroke="#fff" stroke-width="10" opacity=".35" stroke-linecap="round"/>' +
@@ -394,7 +392,7 @@
       '<ellipse cy="-150" rx="130" ry="24" fill="#5a3214"/><path d="M-40 -200 q-30 -60 0 -110 M30 -200 q-30 -60 0 -110" stroke="#fff" stroke-width="10" fill="none" opacity=".7" stroke-linecap="round"/></g>';
     return o; } };
 
-  // ── party and events ──
+  
   S.party = { name: 'Party', ink: '#fff', svg: function () {
     var o = '<defs>' + grad('pt', [[0, '#3a0f6e'], [1, '#e84393']], 1, 1) + '</defs><rect width="1200" height="2000" fill="url(#pt)"/>' +
       bunting(60, ['#29abe2', '#ffd36b', '#2fbf5f', '#e63946', '#ffffff'], 1) +
@@ -428,10 +426,7 @@
       ticket(260, 1640, 12, '#f08c00', 'No. 1207') + ticket(880, 1720, -14, '#c8102e', '50/50') + ticket(560, 1880, 4, '#29abe2', 'No. 0033');
     o += '<g transform="translate(560 1520)"><rect x="-120" y="-80" width="240" height="190" rx="16" fill="#ffffff" opacity=".18"/><rect x="-120" y="-80" width="240" height="190" rx="16" fill="none" stroke="#fff" stroke-width="6" opacity=".6"/><rect x="-60" y="-96" width="120" height="20" rx="6" fill="#fff" opacity=".7"/></g>';
     return o; } };
-  /* ───────── v1.8: more scenes (Yuri, Oct 15: "more themes … very creative ones too, and not so
-     cartoonish … more for food and menu and events, but also optimized for curling").
-     A quieter, more grown-up style: deep colour, soft light (blur), fine line work, grain.
-     Menu scenes (shape: 'menu') leave a big calm board for a list of items and prices. ───────── */
+  
   function blur(id, sd) { return '<filter id="' + id + '" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="' + sd + '"/></filter>'; }
   function radial(id, stops, cx, cy, r) {
     return '<radialGradient id="' + id + '" cx="' + (cx == null ? '50%' : cx) + '" cy="' + (cy == null ? '50%' : cy) + '" r="' + (r || '70%') + '">' +
@@ -446,19 +441,19 @@
     return o + '</g>';
   }
   function vignette(id, col, op) { return radial(id, [[0.45, col, 0], [1, col, op]], '50%', '50%', '75%'); }
-  function wisp(x, y, h, s, op, f) {          // a curl of steam or smoke
+  function wisp(x, y, h, s, op, f) {          
     return '<path d="M' + x + ' ' + y + ' c-' + 40 * s + ' -' + h * .2 + ' ' + 40 * s + ' -' + h * .35 + ' 0 -' + h * .55 + ' s' + 30 * s + ' -' + h * .3 + ' -' + 10 * s + ' -' + h * .45 + '" stroke="#fff" stroke-width="' + 14 * s + '" fill="none" stroke-linecap="round" opacity="' + op + '" filter="url(#' + f + ')"/>';
   }
-  function wobble(x0, y0, x1, y1, seed, amp) {    // a hand-drawn (chalk) rectangle
+  function wobble(x0, y0, x1, y1, seed, amp) {    
     var r = rnd(seed), j = function () { return ((r() - .5) * amp).toFixed(1); };
     return 'M' + (x0 + +j()) + ' ' + (y0 + +j()) + ' L' + (x1 + +j()) + ' ' + (y0 + +j()) + ' L' + (x1 + +j()) + ' ' + (y1 + +j()) + ' L' + (x0 + +j()) + ' ' + (y1 + +j()) + ' Z';
   }
-  function granite(cx, cy, rx, ry, seed, n) {     // speckles on a stone's side
+  function granite(cx, cy, rx, ry, seed, n) {     
     var r = rnd(seed), o = '';
     for (var i = 0; i < n; i++) { var a = r() * Math.PI * 2, d = Math.sqrt(r()); o += '<circle cx="' + (cx + Math.cos(a) * rx * d).toFixed(1) + '" cy="' + (cy + Math.sin(a) * ry * d).toFixed(1) + '" r="' + (1 + r() * 2.4).toFixed(1) + '" fill="' + (r() > .5 ? '#2c3238' : '#d6dbe0') + '" opacity=".55"/>'; }
     return o;
   }
-  // A curling stone seen from the side, studio-lit. s = 1 → about 360 wide.
+  
   function sideStone(x, y, s, handle, id) {
     return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' +
       '<ellipse cy="118" rx="200" ry="26" fill="#000" opacity=".45" filter="url(#' + id + 'b)"/>' +
@@ -471,7 +466,7 @@
       '<path d="M-22 -44 Q-22 -58 -2 -58 L118 -58" stroke="#fff" stroke-width="6" fill="none" opacity=".35" stroke-linecap="round"/>' +
       '</g>';
   }
-  function tapGlass(x, y, s, beer, id) {          // a small tasting glass
+  function tapGlass(x, y, s, beer, id) {          
     return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M-46 -150 L46 -150 L38 0 Q0 12 -38 0 Z" fill="' + beer + '"/>' +
       '<path d="M-48 -176 Q0 -196 48 -176 L46 -150 L-46 -150 Z" fill="#f4ecdc"/><path d="M-30 -140 L-24 -10" stroke="#fff" stroke-width="7" opacity=".35" stroke-linecap="round"/>' +
       '<path d="M-48 -176 L-38 0 Q0 12 38 0 L48 -176" stroke="#fff" stroke-width="3" fill="none" opacity=".45"/></g>';
@@ -489,7 +484,7 @@
       '<text x="0" y="40" text-anchor="middle" font-size="150" fill="' + c + '">' + suit + '</text></g>';
   }
 
-  // ── Curling ──
+  
   S.pebble = { name: 'Pebbled ice', ink: '#16324a', svg: function () {
     var r = rnd(321), o = '<defs>' + grad('pbA', [[0, '#f4f9fc'], [1, '#d9e8f1']]) + vignette('pbV', '#7fa4bd', .35) + '</defs><rect width="1200" height="2000" fill="url(#pbA)"/>' +
       '<g opacity=".92">' + rings(-60, 2120, 900, '#1f5fbf', '#c8102e', false) + '</g>';
@@ -596,7 +591,7 @@
       '<ellipse cx="880" cy="1740" rx="40" ry="14"/><rect x="870" y="1710" width="22" height="24" rx="6"/></g>';
     return o; } };
 
-  // ── Food & drink ──
+  
   S.pizza = { name: 'Pizza night', ink: '#fff', svg: function () {
     var r = rnd(13), o = '<defs>' + grad('pzA', [[0, '#1d1e20'], [1, '#2a2b2e']]) + grain('pzG', '#fff', .05) + radial('pzC', [[0, '#e3a961'], [0.86, '#c47f37'], [1, '#8b5222']]) + blur('pzB', 6) + '</defs>' +
       '<rect width="1200" height="2000" fill="url(#pzA)"/><rect width="1200" height="2000" fill="url(#pzG)"/>' +
@@ -673,7 +668,7 @@
       wisp(470, 1500, 700, 1.6, .12, 'chS') + wisp(640, 1480, 820, 1.9, .1, 'chS') + wisp(760, 1520, 650, 1.4, .1, 'chS');
     return o; } };
 
-  // ── Menus: a calm board for items and prices (layout 'scenemenu') ──
+  
   S.mchalk = { name: 'Chalkboard', shape: 'menu', ink: '#f3f1ea', accent: '#ffd0a6', svg: function () {
     var r = rnd(61), o = '<defs>' + grad('mcA', [[0, '#2f3433'], [1, '#262a29']]) + blur('mcB', 40) + grad('mcW', [[0, '#7a5534'], [1, '#5a3b22']], 1, 1) + '</defs>' +
       '<rect width="1200" height="2000" fill="url(#mcW)"/><rect x="44" y="44" width="1112" height="1912" rx="10" fill="url(#mcA)"/>';
@@ -728,7 +723,7 @@
       '<path d="M100 240 H1100 M100 1760 H1100" stroke="#5a3a24" stroke-width="2" opacity=".4"/>';
     return o; } };
 
-  // ── Party and events ──
+  
   S.trivia = { name: 'Trivia night', ink: '#fff', svg: function () {
     var o = '<defs>' + grad('tvA', [[0, '#05282d'], [1, '#021417']]) + blur('tvB', 10) + '</defs><rect width="1200" height="2000" fill="url(#tvA)"/>';
     function q(x, y, s, c, rot) {
@@ -794,7 +789,7 @@
       for (var s = 0; s < n; s++) { var x = 600 + (s - (n - 1) / 2) * (w + 10); o += '<path d="M' + (x - w / 2 + 10) + ' ' + y + ' h' + (w - 20) + ' v' + (-60 - row * 10) + ' h' + (-(w - 20)) + ' Z" fill="#2c4a66" opacity="' + (.55 + row * .12).toFixed(2) + '"/><rect x="' + (x - w / 2) + '" y="' + (y + 4) + '" width="' + w + '" height="18" rx="6" fill="#3a5d7e" opacity="' + (.55 + row * .12).toFixed(2) + '"/>'; } }
     return o; } };
 
-  // ── Holidays ──
+  
   S.burns = { name: 'Robbie Burns Night', ink: '#fff', svg: function () {
     var o = '<defs><pattern id="buT" width="240" height="240" patternUnits="userSpaceOnUse"><rect width="240" height="240" fill="#14254a"/>' +
       '<rect x="0" y="80" width="240" height="80" fill="#1f5a3c" opacity=".85"/><rect x="80" y="0" width="80" height="240" fill="#1f5a3c" opacity=".6"/>' +
@@ -834,8 +829,8 @@
     return o; } };
 
 
-  // ═══ v1.17 (Yuri, Oct 19): "where they want to thank their sponsors" — a Sponsors group. Each keeps a white
-  //     panel free for the sponsor's logo (layout 'scenesponsor'): words on top, the logo, the big words, a line ═══
+  
+  
   function laurel(x, y, s, flip, col) {
     var o = '<g transform="translate(' + x + ' ' + y + ') scale(' + (flip ? -s : s) + ' ' + s + ')"><path d="M0 0 Q-60 -150 10 -320" stroke="' + col + '" stroke-width="9" fill="none" stroke-linecap="round"/>';
     for (var i = 0; i < 8; i++) { var t = i / 8, px = -60 * 2 * t * (1 - t) + 10 * t * t, py = -320 * t * t - 150 * 2 * t * (1 - t);
@@ -907,7 +902,7 @@
     for (var i = 0; i < 4; i++) o += '<rect x="' + (120 + i * 260) + '" y="60" width="180" height="60" rx="30" fill="#fff" opacity=".07"/>';
     return o; } };
 
-  // ═══ v1.17 more Party & events (Yuri, Oct 19: "more samples added to Events") ═══
+  
   S.bingo = { name: 'Bingo night', ink: '#fff', svg: function () {
     var o = '<defs>' + grad('bgo', [[0, '#3b1170'], [1, '#6a1f9a']]) + '</defs><rect width="1200" height="2000" fill="url(#bgo)"/>', cols = ['#e63946', '#29abe2', '#ffd36b', '#2fbf5f', '#f08c00'];
     function ball(x, y, s, c, n) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><circle r="90" fill="' + c + '"/><circle r="52" fill="#fff"/><text y="20" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="900" font-size="56" fill="#222">' + n + '</text><ellipse cx="-38" cy="-50" rx="18" ry="30" fill="#fff" opacity=".35" transform="rotate(30 -38 -50)"/></g>'; }
@@ -967,7 +962,7 @@
     { id: 'food', name: 'Food & drink', list: ['pub', 'beer', 'wine', 'dinner', 'pizza', 'fishfry', 'bbq', 'chili', 'wings', 'brunch'] },
     { id: 'menus', name: 'Menus', list: ['mchalk', 'mbistro', 'mtaps', 'mscore', 'mcafe'] },
     { id: 'party', name: 'Party & events', list: ['party', 'music', 'trivia', 'cards', 'gameday', 'gala', 'raffle', 'hall', 'golf', 'meeting', 'bingo', 'karaoke', 'casino', 'movie', 'openhouse', 'auction'] },
-    { id: 'sponsors', name: 'Sponsors', list: ['sgold', 'srings', 'sboards', 'sconfetti', 'sribbon', 'smaple', 'ssheet'] }   // v1.17
+    { id: 'sponsors', name: 'Sponsors', list: ['sgold', 'srings', 'sboards', 'sconfetti', 'sribbon', 'smaple', 'ssheet'] }   
   ];
   var WORDS = {
     halloween: ['Friday, Oct 30', 'Halloween Fun Spiel', 'Costumes · Prizes · Doors 6 pm'], christmas: ['Saturday, Dec 19', 'Christmas Bonspiel', 'Turkey dinner after the games'],
@@ -983,7 +978,7 @@
     brunch: ['Sundays, 9 – 11 am', "Curlers' Brunch", 'Pancakes · Coffee · Juice'], party: ['Saturday, Nov 7', 'Season Kick-off Party', 'DJ · Snacks · Everyone welcome'],
     music: ['Friday, 8 pm', 'Live Music Night', 'No cover'], gala: ['Saturday, Apr 18', 'Awards Banquet', 'Dinner · Awards · Dance'],
     raffle: ['Tickets at the bar', '50/50 Draw', 'Winner drawn at 9 pm'],
-    // v1.8
+    
     pebble: ['Ice is in', 'Opening Day', 'First draws Monday, Oct 5'], morning: ['Weekdays, 9 am', 'Daytime League', 'Coffee on before the first end'],
     lights: ['Friday night', 'Club Finals', 'Come cheer · Bar open from 6'], stilllife: ['New season', 'Equipment Sale', 'Brooms · Sliders · Grippers'],
     scoreboard: ['Week 6', 'League Standings', 'Posted by the bar every Monday'], juniors: ['Sundays, 1 pm', 'Little Rocks', 'Ages 6 to 12 · Helmets supplied'],
@@ -999,17 +994,17 @@
     golf: ['Saturday, June 13', 'Golf Tournament', 'Our summer fundraiser · Dinner after'], meeting: ['Tuesday, May 5 · 7 pm', 'Annual Meeting', 'All members welcome · Volunteers needed'],
     burns: ['Saturday, January 24', 'Robbie Burns Night', 'Piper · Haggis · A wee dram'], xmasgold: ['Saturday, Dec 12', 'Christmas Dinner & Dance', 'Tickets $45 at the bar'],
     canada: ['July 1', 'Canada Day', 'Barbecue on the patio from noon'],
-    // v1.17 sponsors (the logo goes between the small words and the big words)
+    
     sgold: ['Thank you to our', 'Gold Sponsor', 'Proud supporter of our club'], srings: ['Proudly supported by', 'Our Sponsor', 'Thank you for keeping us on the ice'],
     sboards: ['This season', 'Thank You, Sponsors!', 'Please support the businesses that support us'], sconfetti: ['A big thank you', 'Bonspiel Sponsor', 'This weekend’s games are brought to you by them'],
     sribbon: ['Our', 'Presenting Sponsor', 'Thank you for your support'], smaple: ['Community partner', 'Thank You!', 'Shop local · Support our sponsors'],
     ssheet: ['This sheet is sponsored by', 'Sheet 3', 'Thank you for your support'],
-    // v1.17 more events
+    
     bingo: ['Every Monday, 7 pm', 'Bingo Night', 'Cards $5 · Cash prizes'], karaoke: ['Friday, 9 pm', 'Karaoke Night', 'Sign up at the bar'],
     casino: ['Saturday, Feb 20', 'Casino Night', 'Poker · Blackjack · Prizes'], movie: ['Saturday, 7 pm', 'Movie Night', 'Popcorn and a drink $5'],
     openhouse: ['Sunday, Oct 4 · 1 – 4 pm', 'Open House', 'Try curling free · Everyone welcome'], auction: ['During the bonspiel', 'Silent Auction', 'Bid at the bar · Ends Saturday 9 pm']
   };
-  // v1.8: menu scenes start with a short menu
+  
   var ITEMS = {
     mchalk: [{ name: 'Fish & Chips', note: 'Beer-battered haddock', price: '$17' }, { name: "Curler's Chili", note: 'With a warm bun', price: '$12' }, { name: 'Club Burger', note: 'Fries or salad', price: '$15' }, { name: 'Soup of the Day', note: 'Ask at the bar', price: '$7' }],
     mbistro: [{ name: 'Prime Rib', note: 'Yorkshire pudding, roast potatoes', price: '$32' }, { name: 'Salmon', note: 'Lemon, dill, rice', price: '$28' }, { name: 'Mushroom Risotto', note: 'Parmesan, herbs', price: '$24' }, { name: 'Apple Crumble', note: 'Vanilla ice cream', price: '$9' }],
@@ -1018,12 +1013,12 @@
     mcafe: [{ name: 'Coffee', note: 'Bottomless', price: '$2' }, { name: 'Tea', note: 'Black, green or herbal', price: '$2' }, { name: 'Muffins', note: 'Blueberry or bran', price: '$3' }, { name: 'Butter Tarts', note: 'Homemade', price: '$3' }]
   };
   var cache = {}, uid = 0;
-  window.IceSheetsScenes = {
+  window.DisplayScenes = {
     CATS: CATS,
     has: function (id) { return !!S[id]; },
     words: function (id) { return (WORDS[id] || ['', '', '']).slice(); },
     name: function (id) { return S[id] ? S[id].name : ''; },
-    shape: function (id) { return S[id] && S[id].shape || 'poster'; },              // v1.8: 'menu' = a board for items and prices
+    shape: function (id) { return S[id] && S[id].shape || 'poster'; },              
     font: function (id) { return S[id] && S[id].font || ''; },
     accent: function (id) { return S[id] && S[id].accent || ''; },
     items: function (id) { return JSON.parse(JSON.stringify(ITEMS[id] || [])); },
@@ -1031,9 +1026,9 @@
     svg: function (id) {
       if (!S[id]) return '';
       if (!cache[id]) cache[id] = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="2000" viewBox="0 0 1200 2000" style="position:absolute;left:0;top:0">' + S[id].svg() + '</svg>';
-      // v1.17.9 (Yuri, Oct 19: "open house and some other ads show black"): every drawing gets its own ids. The same
-      // scene could be on the page twice (the side panel and a hidden page); Chrome took the hidden copy's gradients
-      // and drew nothing, so the sky went black.
+      
+      
+      
       var n = ++uid;
       return cache[id].replace(/ id="([^"]+)"/g, ' id="$1-' + n + '"').replace(/url\(#([^)]+)\)/g, 'url(#$1-' + n + ')');
     }

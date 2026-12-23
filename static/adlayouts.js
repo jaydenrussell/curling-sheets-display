@@ -1,13 +1,4 @@
-/* IceSheets — ad maker looks (v1.5).
- *
- * An ad is data, not a picture: { layout, theme, colors:{c1,c2,c3}, kicker, title, big,
- * lines[], items[{name,note,price}], date, photo, photoBg, logo, sponsorLogo, decor, character }.
- * The club pages and the TV both draw it with this file, at 1200 x 2000, then scale it to the
- * box it sits in. Words shrink by themselves until they fit. No AI, nothing to pay per ad.
- *
- *   IceSheetsAds.mount(host, ad, { clubLogo, fit: 'cover' | 'contain' })  → draws into host
- *   IceSheetsAds.LAYOUTS, THEMES, SEASON, PRESETS, defaults(layout)
- */
+
 (function (root) {
   'use strict';
   var W = 1200, H = 2000;
@@ -28,9 +19,9 @@
     '.isad{position:relative;width:1200px;height:2000px;overflow:hidden;font-family:Montserrat,"Open Sans",Inter,Arial,sans-serif;color:var(--ink);text-align:left}',
     '.isad *{box-sizing:border-box;margin:0;padding:0}',
     '.isad .adw{display:inline-block;max-width:100%}',
-    '.isad.fitted .adw{transform:translate(var(--tx,0),var(--ty,0)) scale(var(--ts,1))}',   /* v1.18: after fitting, so a moved word never shrinks the rest */
+    '.isad.fitted .adw{transform:translate(var(--tx,0),var(--ty,0)) scale(var(--ts,1))}',   
     '.isad.fitted .bx{overflow:visible}',
-    '.isad .ispic{position:absolute;z-index:6;height:auto;display:block}',   /* v1.15: pictures from Media; v1.17.17: was .adpic — ad blockers hid it (Yuri, Oct 19) */
+    '.isad .ispic{position:absolute;z-index:6;height:auto;display:block}',   
     '.isad .bx{position:absolute;left:90px;right:90px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}',
     '.isad .ttl{font-family:Montserrat,"Inter Display",Inter,Arial,sans-serif;font-weight:900;line-height:.98;letter-spacing:-.01em}',
     '.isad .ser{font-family:Lora,Georgia,serif}',
@@ -43,8 +34,8 @@
     '.isadwrap>.isad{position:absolute;left:50%;top:50%;transform-origin:50% 50%}'
   ].join('\n');
 
-  // ── holidays in the curling season (October to April) ──────────────────────
-  // Each brings colours, small decorations around the edges, and (optionally) a character.
+  
+  
   var THEMES = {
     thanksgiving: { name: 'Thanksgiving', when: 'October', colors: { c1: '#7a2e0e', c2: '#e07b1a', c3: '#f7ecd9' }, chars: 'thanksgiving' },
     halloween:    { name: 'Halloween', when: 'October', colors: { c1: '#1d1233', c2: '#f07b12', c3: '#f3e9d6' }, chars: 'halloween' },
@@ -58,7 +49,7 @@
   };
   var SEASON = ['thanksgiving', 'halloween', 'remembrance', 'christmas', 'newyear', 'valentines', 'familyday', 'stpatricks', 'easter'];
 
-  // ready-made colour sets: main (background), second (accents), light (paper / badges)
+  
   var PRESETS = [
     { name: 'Ice blue', c1: '#1e2a38', c2: '#29abe2', c3: '#ffffff' },
     { name: 'Navy and red', c1: '#14213d', c2: '#e63946', c3: '#f1faee' },
@@ -70,7 +61,7 @@
     { name: 'Slate', c1: '#334155', c2: '#94a3b8', c3: '#f8fafc' }
   ];
 
-  // small decorations, drawn in a 100 x 100 box
+  
   var LEAF = 'M50,0 L57,17 L67,12 L64,37 L80,25 L77,32 L92,35 L85,47 L90,50 L70,65 L72,75 L52,71 L54,95 L46,95 L48,71 L28,75 L30,65 L10,50 L15,47 L8,35 L23,32 L20,25 L36,37 L33,12 L43,17 Z';
   function ico(kind, col, col2) {
     switch (kind) {
@@ -99,7 +90,7 @@
     stpatricks:   [['shamrock', '#2fbf5f'], ['shamrock', '#1f8a43'], ['shamrock', '#7ad48f']],
     easter:       [['egg', '#f49ac1', '#ffffff'], ['egg', '#8fd3f4', '#ffffff'], ['egg', '#b9f18c', '#ffffff']]
   };
-  // where the decorations go: around the edges, so the words stay clear (x, y, size, turn)
+  
   var SPOTS = [[30, 40, 150, -15], [1020, 60, 130, 20], [-20, 520, 120, 30], [1090, 720, 140, -25], [20, 1180, 110, 10], [1080, 1350, 120, 35],
                [60, 1720, 140, -20], [990, 1820, 150, 15], [520, -40, 100, 0]];
   function decorSvg(theme) {
@@ -111,19 +102,19 @@
     return '<svg class="deco" style="left:0;top:0" width="1200" height="2000" viewBox="0 0 1200 2000">' + g + '</svg>';
   }
   function characterSvg(theme) {
-    var t = THEMES[theme]; if (!t || !t.chars || !root.IceSheetsCharacters) return '';
-    var list = root.IceSheetsCharacters.forTheme(t.chars); if (!list.length) return '';
-    var pick = list[list.length > 2 ? 2 : list.length - 1];   // the holiday's own character (Santa, the witch, the leprechaun …)
+    var t = THEMES[theme]; if (!t || !t.chars || !root.DisplayCharacters) return '';
+    var list = root.DisplayCharacters.forTheme(t.chars); if (!list.length) return '';
+    var pick = list[list.length > 2 ? 2 : list.length - 1];   
     return '<div class="chr" style="left:-10px;bottom:-14px;width:270px;height:270px">' + pick + '</div>';
   }
 
-  // the logo always sits on a white badge, so a dark logo still shows on a dark ad
+  
   function badge(src, pos, w, h) {
     if (!src) return '';
     return '<div style="position:absolute;' + pos + ';background:#fff;border-radius:28px;padding:18px 26px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center">' +
       '<img src="' + src + '" alt="" style="max-width:' + w + 'px;max-height:' + h + 'px;object-fit:contain;display:block"></div>';
   }
-  // the start of every ad: background colour, the club's own picture as background (if chosen), decorations
+  
   function open(bg, d, c) {
     var t = ink(bg);
     return '<div class="isad" style="--ink:' + t + ';background:' + bg + '">' +
@@ -247,10 +238,10 @@
         badge(d.logoSrc, 'left:50%;bottom:70px;transform:translateX(-50%)', 280, 100) + close(d);
     } };
 
-  // v1.6: a picture scene (public/static/adscenes.js) with the club's words in the calm middle
+  
   L.scene = { name: 'Scene', fields: ['kicker', 'title', 'lines'], scene: true,
     html: function (d, c) {
-      var SC = root.IceSheetsScenes, id = SC && SC.has(d.scene) ? d.scene : 'house';
+      var SC = root.DisplayScenes, id = SC && SC.has(d.scene) ? d.scene : 'house';
       var inkc = SC ? SC.ink(id) : '#fff', dark = inkc !== '#fff';
       var sh = dark ? '0 3px 16px rgba(255,255,255,.75)' : '0 6px 26px rgba(0,0,0,.6)';
       return '<div class="isad" style="--ink:' + inkc + ';background:#0b1118">' + (SC ? SC.svg(id) : '') +
@@ -261,10 +252,10 @@
         badge(d.logoSrc, 'left:50%;top:1300px;transform:translateX(-50%)', 300, 100) + '</div>';
     } };
 
-  // v1.8: a menu scene — the picture frames a calm board with the club's items and prices
+  
   L.scenemenu = { name: 'Scene menu', fields: ['kicker', 'title', 'items', 'lines'], items: 'menu', scene: true,
     html: function (d, c) {
-      var SC = root.IceSheetsScenes, id = SC && SC.has(d.scene) && SC.shape(d.scene) === 'menu' ? d.scene : 'mchalk';
+      var SC = root.DisplayScenes, id = SC && SC.has(d.scene) && SC.shape(d.scene) === 'menu' ? d.scene : 'mchalk';
       var inkc = SC ? SC.ink(id) : '#fff', acc = (SC && SC.accent(id)) || c.c2, serif = SC && SC.font && SC.font(id) === 'serif';
       return '<div class="isad" style="--ink:' + inkc + ';background:#0b1118">' + (SC ? SC.svg(id) : '') +
         '<div class="bx kick fit" style="top:205px;height:70px;font-size:44px;text-align:center;color:' + acc + ';display:block;line-height:70px">' + esc(d.kicker) + '</div>' +
@@ -275,10 +266,10 @@
         badge(d.logoSrc, 'left:50%;bottom:96px;transform:translateX(-50%)', 260, 84) + '</div>';
     } };
 
-  // v1.17: a sponsor scene — the picture around a white panel for the sponsor's logo
+  
   L.scenesponsor = { name: 'Scene sponsor', fields: ['kicker', 'sponsorLogo', 'title', 'lines'], scene: true,
     html: function (d, c) {
-      var SC = root.IceSheetsScenes, id = SC && SC.has(d.scene) && SC.shape(d.scene) === 'sponsor' ? d.scene : 'sgold';
+      var SC = root.DisplayScenes, id = SC && SC.has(d.scene) && SC.shape(d.scene) === 'sponsor' ? d.scene : 'sgold';
       var inkc = SC ? SC.ink(id) : '#fff', acc = (SC && SC.accent(id)) || c.c2, dark = inkc !== '#fff';
       var sh = dark ? 'none' : '0 6px 26px rgba(0,0,0,.55)';
       return '<div class="isad" style="--ink:' + inkc + ';background:#0b1118">' + (SC ? SC.svg(id) : '') +
@@ -292,11 +283,11 @@
 
   var ORDER = ['photo', 'bold', 'menu', 'date', 'rings', 'sponsor', 'signup', 'hours'];
 
-  // starting words for each look, so a club sees a finished ad straight away
+  
   function defaults(layout, scene) {
-    if (layout === 'scene') { var w = root.IceSheetsScenes ? root.IceSheetsScenes.words(scene) : ['', '', '']; return { kicker: w[0], title: w[1], lines: w[2] ? [w[2]] : [] }; }
-    if (layout === 'scenesponsor') { var SP = root.IceSheetsScenes, sw = SP ? SP.words(scene) : ['', '', '']; return { kicker: sw[0], title: sw[1], lines: sw[2] ? [sw[2]] : [] }; }
-    if (layout === 'scenemenu') { var SC = root.IceSheetsScenes, m = SC ? SC.words(scene) : ['', '', '']; return { kicker: m[0], title: m[1], lines: m[2] ? [m[2]] : [], items: SC ? SC.items(scene) : [] }; }
+    if (layout === 'scene') { var w = root.DisplayScenes ? root.DisplayScenes.words(scene) : ['', '', '']; return { kicker: w[0], title: w[1], lines: w[2] ? [w[2]] : [] }; }
+    if (layout === 'scenesponsor') { var SP = root.DisplayScenes, sw = SP ? SP.words(scene) : ['', '', '']; return { kicker: sw[0], title: sw[1], lines: sw[2] ? [sw[2]] : [] }; }
+    if (layout === 'scenemenu') { var SC = root.DisplayScenes, m = SC ? SC.words(scene) : ['', '', '']; return { kicker: m[0], title: m[1], lines: m[2] ? [m[2]] : [], items: SC ? SC.items(scene) : [] }; }
     var x = {
       photo:   { kicker: 'New this season', title: 'Learn to Curl', lines: ['Saturdays, 10 am – noon', 'All ages · No gear needed'] },
       bold:    { kicker: 'Every Wednesday', title: 'Wing Night', big: '60¢ a wing', lines: ['5 pm – 9 pm', 'Pitchers $18 all night'] },
@@ -310,8 +301,8 @@
     return JSON.parse(JSON.stringify(x));
   }
 
-  // Shrink words until they fit their box. v1.16: the club's lettering sizes (data-szt big words, data-szb the rest)
-  // first make the words bigger or smaller; then they still shrink to fit, so nothing is cut off.
+  
+  
   function fit(rootEl) {
     var T = Number(rootEl.getAttribute('data-szt')) || 1, B = Number(rootEl.getAttribute('data-szb')) || 1;
     function sized(el) {
@@ -333,22 +324,22 @@
     var c = ad.colors || {};
     return { c1: hex(c.c1, '#1e2a38'), c2: hex(c.c2, '#29abe2'), c3: hex(c.c3, '#ffffff') };
   }
-  // v1.15 Media: 'm…' is a picture kept as a file on the server (each page sets IceSheetsMediaBase)
-  function src(v) { return /^m[a-z0-9]{6,30}$/.test(v || '') ? (root.IceSheetsMediaBase || '') + v : v; }
+  
+  function src(v) { return /^m[a-z0-9]{6,30}$/.test(v || '') ? v : v; }
   var PH = { kicker: 'Small line on top', title: 'Big words', big: 'Price or highlight', lines: 'More details', name: 'Dish', note: 'Small print', price: 'Price' };
   function html(ad, opts) {
     opts = opts || {};
     var lay = L[ad.layout] || L.photo, d = {}, ed = !!opts.edit, vals = {};
     for (var k in ad) d[k] = ad[k];
     d.layout = L[ad.layout] ? ad.layout : 'photo';
-    d._ed = ed;   // v1.17.8: in the ad maker the picture boxes can be clicked (data-isx)
+    d._ed = ed;   
     d.photo = src(ad.photo); d.sponsorLogo = src(ad.sponsorLogo);
     d.logoSrc = ad.logo === 'none' ? '' : (/^data:image\//.test(ad.logo || '') ? ad.logo : /^m[a-z0-9]/.test(ad.logo || '') ? src(ad.logo) : (opts.clubLogo || ''));
     if (!THEMES[d.theme]) d.theme = '';
-    // v1.15 (Yuri, Oct 18): in the ad maker every word on the ad can be clicked and typed in — each word is swapped
-    // for a marker, the look draws as usual, then each marker becomes a box to type in (data-ade = which word)
-    // v1.18 (Yuri, Oct 19): any of those words can also be moved and given its own bold, lettering, size and colour
-    // (ad.fx[key]); the same markers carry them on the TV too, only for ads that have some
+    
+    
+    
+    
     var fx = ad.fx && typeof ad.fx === 'object' ? ad.fx : {}, hasFx = Object.keys(fx).length > 0;
     if (ed || hasFx) {
       var mk = function (key, v) { vals[key] = v || ''; return '\u0001' + key + '\u0002'; }, f = lay.fields;
@@ -367,22 +358,22 @@
       if (ed) return '<span class="ade' + cls + '" data-ade="' + key + '" data-ph="' + PH[key.split(':').pop()] + '"' + (st ? ' style="' + st + '"' : '') + '>' + esc(vals[key]) + '</span>';
       return st ? '<span class="adw" style="' + st + '">' + esc(vals[key]) + '</span>' : esc(vals[key]);
     });
-    // pictures from Media, on top, where the club put them
+    
     var pics = (ad.pics || []).map(function (p, i) { var u = src(p.ref); return u && u !== p.ref ? '<img class="ispic" alt="" src="' + esc(u) + '" data-ispic="' + i + '" style="left:' + p.x + 'px;top:' + p.y + 'px;width:' + p.w + 'px">' : ''; }).join('');
     if (pics) out = out.replace(/<\/div>$/, pics + '</div>');
-    // v1.16: lettering sizes (read by fit)
+    
     var sz = ad.size || {}, st = Number(sz.title) || 1, sb = Number(sz.body) || 1;
     if (st !== 1 || sb !== 1) out = out.replace('<div class="isad"', '<div class="isad" data-szt="' + st + '" data-szb="' + sb + '"');
     return out;
   }
-  // v1.18: the lettering one word can have, and how one word looks (bold, lettering, size, colour, moved)
+  
   var AD_FONTS = {
     montserrat: { name: 'Strong', css: 'Montserrat, Arial, sans-serif' }, sans: { name: 'Plain', css: "'Source Sans 3', Arial, sans-serif" },
     oswald: { name: 'Tall', css: "'Oswald', 'Arial Narrow', sans-serif" }, bebas: { name: 'Poster', css: "'Bebas Neue', 'Arial Narrow', sans-serif" },
     playfair: { name: 'Classic', css: "'Playfair Display', Georgia, serif" }, lora: { name: 'Book', css: 'Lora, Georgia, serif' },
     slab: { name: 'Slab', css: "'Alfa Slab One', Georgia, serif" }, chalk: { name: 'Chalk', css: "'Caveat Brush', cursive" },
     kalam: { name: 'Handwriting', css: "'Kalam', cursive" }, festive: { name: 'Festive', css: "'Mountains of Christmas', cursive" },
-    // v1.43 (Yuri: "something regular, 3 or 4 more")
+    
     inter: { name: 'Clean', css: "'Inter', Arial, sans-serif" }, lato: { name: 'Simple', css: "'Lato', Arial, sans-serif" },
     nunito: { name: 'Friendly', css: "'Nunito', Arial, sans-serif" }, merriweather: { name: 'Newspaper', css: "'Merriweather', Georgia, serif" }
   };
@@ -397,19 +388,19 @@
     if (dx || dy || sc !== 1) st += '--tx:' + dx + 'px;--ty:' + dy + 'px;--ts:' + sc + ';';
     return st;
   }
-  // Draw an ad into a box of any size; 'cover' fills it (like the TV's pictures), 'contain' shows all of it.
+  
   function mount(host, ad, opts) {
     opts = opts || {};
     host.innerHTML = '<div class="isadwrap">' + html(ad, opts) + '</div>';
     var el = host.querySelector('.isad');
-    fit(el); el.classList.add('fitted');   // v1.18: moved and bigger words are placed after the words are fitted
+    fit(el); el.classList.add('fitted');   
     function size() {
       var w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
       var s = opts.fit === 'contain' ? Math.min(w / W, h / H) : Math.max(w / W, h / H);
       el.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
     }
     size();
-    // a box that is hidden or still being laid out has no size yet: size the ad when it gets one
+    
     if (typeof ResizeObserver !== 'undefined') { try { new ResizeObserver(size).observe(host); } catch (e) {} }
     return { el: el, resize: size };
   }
@@ -417,5 +408,5 @@
   if (typeof document !== 'undefined' && !document.getElementById('isad-css')) {
     var s = document.createElement('style'); s.id = 'isad-css'; s.textContent = CSS; document.head.appendChild(s);
   }
-  root.IceSheetsAds = { FONTS: AD_FONTS, FONT_IDS: AD_FONT_IDS, fxStyle: fxStyle, LAYOUTS: L, ORDER: ORDER, THEMES: THEMES, SEASON: SEASON, PRESETS: PRESETS, defaults: defaults, mount: mount, html: html, fit: fit, ink: ink, W: W, H: H };
+  root.DisplayAds = { FONTS: AD_FONTS, FONT_IDS: AD_FONT_IDS, fxStyle: fxStyle, LAYOUTS: L, ORDER: ORDER, THEMES: THEMES, SEASON: SEASON, PRESETS: PRESETS, defaults: defaults, mount: mount, html: html, fit: fit, ink: ink, W: W, H: H };
 })(typeof window !== 'undefined' ? window : this);

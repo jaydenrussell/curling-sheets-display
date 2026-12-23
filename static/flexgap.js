@@ -1,10 +1,4 @@
-/* Nov 12 2026 (Yuri: on the Ugoos box the news titles, dates and "11:05 AMNovember 12" were jammed together, while the
-   computer's preview was fine): older TV boxes' web viewers (Chrome before 84) ignore "gap" between the parts of a flex
-   row or column. On those boxes only, this puts the same space in as margins. Newer browsers: it checks once and stops.
 
-   It looks at each flex container whose gap is set and gives its children the space: in a row, before each child after
-   the first; in a column, above each child after the first; when the row wraps, after and below each child.
-   It runs when the page draws, and again on the parts that are added later (new slides, the menu, the clock).       */
 (function(){
   'use strict';
   try {
@@ -13,7 +7,7 @@
     t.appendChild(document.createElement('div')); t.appendChild(document.createElement('div'));
     (document.body || document.documentElement).appendChild(t);
     var ok = t.scrollHeight === 1; t.parentNode.removeChild(t);
-    if (ok) return;   // this browser does flex gap itself
+    if (ok) return;   
   } catch (e) { return; }
 
   var MARK = 'data-fg';
@@ -30,7 +24,7 @@
       var ccs = getComputedStyle(c);
       if (ccs.display === 'none' || ccs.position === 'absolute' || ccs.position === 'fixed') continue;
       var was = c.getAttribute(MARK);
-      if (was) { c.style.cssText = c.style.cssText.replace(/margin-(top|right|bottom|left):[^;]*;?/g, ''); }   // set by us before: work it out again
+      if (was) { c.style.cssText = c.style.cssText.replace(/margin-(top|right|bottom|left):[^;]*;?/g, ''); }   
       var set = '';
       if (wrap) { if (cg) set += 'margin-right:' + cg + 'px;'; if (rg) set += 'margin-bottom:' + rg + 'px;'; }
       else if (!first) {
@@ -39,7 +33,7 @@
       }
       first = false;
       if (!set) { if (was) c.removeAttribute(MARK); continue; }
-      // never over a margin the page itself put on that side
+      
       if (!was && /margin/.test(c.getAttribute('style') || '')) continue;
       c.style.cssText += ';' + set; c.setAttribute(MARK, '1');
     }
