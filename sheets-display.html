@@ -321,12 +321,12 @@
   @media (orientation: portrait) and (max-width: 900px){
     html, body { height:auto !important; min-height:100%; overflow:visible; }
     body { display:block; min-height:100vh; }
-    .topbar{ position:sticky; top:0; z-index:40; height:auto; min-height:12vh; padding:8px 14px; font-size:clamp(30px,8.2vw,46px); gap:10px; }
-    .topbar .tbst{ height:1.7em; }
+    .topbar{ position:sticky; top:0; z-index:40; height:auto; min-height:12vh; padding:8px 14px; font-size:clamp(30px,8.2vw,46px); gap:10px; flex-wrap:wrap; }
+    .topbar .tbst{ height:1.7em; order:1; }
     .topbar .tbd,.topbar .tbtag,.topbar .tbm .at{ display:none; }
-    .topbar .tbm{ flex:1 1 auto; min-width:0; font-size:.92em; }
+    .topbar .tbm{ flex:1 1 100%; order:3; min-width:0; font-size:.92em; }
     .topbar .tbm .nm{ white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-    .topbar .tbt{ font-size:1.55em; padding-right:0; }
+    .topbar .tbt{ font-size:1.1em; padding-right:0; order:2; margin-left:auto; }
     .pvbtns{ top:13vh; right:10px; }
     .pvbtns button{ font-size:16px; padding:10px 12px; }
     .stage{ display:flex; flex-direction:column; flex:none; min-height:calc(100vh - 12vh); overflow:visible; }
@@ -335,23 +335,22 @@
     #main{ display:none; }
     #msched{ display:block; width:100%; padding:10px 10px 24px; }
     #pop, .clock, #deck{ display:none !important; }
-    .mcomm-label{ display:flex; align-items:center; gap:8px; padding:14px 14px 8px; font:900 12.5px Montserrat,Arial,sans-serif; letter-spacing:.14em; text-transform:uppercase; color:var(--ink2); order:2; }
-    body:not(.has-side) .mcomm-label{ display:none; }
-    body.has-side aside{ display:block; order:3; width:100%; height:auto; min-height:45vh; max-height:none; position:relative; overflow:hidden; border:0; border-top:3px solid var(--accent); border-radius:0; }
-    .mcard{ background:#fff; border:1px solid var(--line); border-radius:14px; margin:0 0 10px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+    .mcomm-label{ display:none; }
+    body.has-side aside{ display:block; order:3; width:100%; height:auto; min-height:45vh; max-height:none; position:relative; overflow:hidden; border:0; border-top:3px solid var(--accent); border-radius:0; background:var(--ice); box-sizing:border-box; padding:12px; margin:0 0 12px; }
+    .mcard{ background:var(--pill-ink); border:1px solid var(--line); border-radius:14px; margin:0 0 10px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.06); }
     .mhead{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:10px 12px 8px; background:var(--pill); color:var(--pill-ink); }
     .mcard.is-now .mhead{ background:var(--tick); }
     .mtime{ font:900 clamp(24px,7vw,34px)/1 Montserrat,Arial,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:.01em; }
     .mmeta{ font:700 12px/1.25 Open Sans,Arial,sans-serif; color:rgba(255,255,255,.78); text-align:right; }
     .mrows{ display:flex; flex-direction:column; }
-    .mrow{ display:flex; align-items:center; gap:10px; padding:8px 12px; border-top:1px solid rgba(30,42,56,.08); }
-    .mrow:nth-child(even){ background:rgba(30,42,56,.025); }
-    .mhouse{ flex:none;width:62px;height:62px; }
+    .mrow{ position:relative; display:block; padding:10px 12px; border-top:1px solid rgba(30,42,56,.08); overflow:hidden; }
+    .mrow:nth-child(even){ background:rgba(128,128,128,.05); }
+    .mhouse{ position:absolute; left:6px; top:50%; transform:translateY(-50%); width:58px; height:58px; opacity:.16; pointer-events:none; z-index:0; }
     .mhouse .house.full{ width:100%;height:100%;aspect-ratio:1/1;display:block; }
-    .mmain{ flex:1 1 auto; min-width:0; }
-    .msheet{ font:900 11.5px/1.2 Montserrat,Arial,sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--ink2); margin-bottom:3px; }
+    .mmain{ position:relative; z-index:1; width:100%; }
+    .msheet{ font:900 11.5px/1.2 Montserrat,Arial,sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--ink2); margin-bottom:4px; }
     .mteams{ display:flex; align-items:center; gap:8px; min-width:0; }
-    .mteam{ font:800 clamp(15px,4.2vw,20px)/1.15 Montserrat,Arial,sans-serif; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .mteam{ font:800 clamp(16px,4.6vw,22px)/1.15 Montserrat,Arial,sans-serif; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; }
     .mvs{ flex:none; font:900 11px Montserrat,Arial,sans-serif; color:var(--accent); letter-spacing:.08em; }
     .mempty{ padding:24px 16px; text-align:center; font:700 16px Open Sans,Arial,sans-serif; color:var(--ink2); }
     .try{ max-height:58vh; }
