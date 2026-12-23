@@ -21,7 +21,7 @@ The page works around the fact that the club site does not send CORS headers by 
 3. Use the repository root as the Vercel Root Directory. The `api/` folder must be directly under that root, alongside `sheets-display.html`.
 4. If Vercel asks for a framework preset, choose the plain/Other option or let it detect the static site plus `api/` function. There is no build step.
 5. Deploy.
-6. Open `https://<your-project>.vercel.app/sheets-display.html`.
+6. Open either `https://<your-project>.vercel.app/` or `https://<your-project>.vercel.app/sheets-display.html`. The root `index.html` redirects to the display.
 7. The display is already configured to call `/api/ccm-proxy?url=` first. If it is not, edit this line near the CCM code in `sheets-display.html`:
 
 ```js
