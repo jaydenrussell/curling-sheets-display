@@ -41,11 +41,13 @@
   body.dark::before{opacity:.25;mix-blend-mode:screen}
 
   .stage{flex:1;display:flex;min-height:0;position:relative}
-  .timescol{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.4vh;padding:.8vh .9vw;background:var(--pill);color:var(--pill-ink);font-family:Montserrat,sans-serif;min-width:64px;align-self:stretch;position:relative}
-  .timescol .trow{position:absolute;left:0;right:0;top:var(--time-top,27vh);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:.7vh .3vw}
+  .stage.right .sheets{order:1}
+  .stage.right .timescol{order:3}
+  .timescol{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.4vh;padding:var(--time-top,27vh) .9vw .8vh;background:var(--pill);color:var(--pill-ink);font-family:Montserrat,sans-serif;min-width:0;align-self:stretch;position:relative}
+  .timescol .trow{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.3vh;padding:0}
   .timescol .ttime{font-weight:900;font-size:3vh;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
   .timescol .ttime .ap{font-size:.55em;font-weight:700;letter-spacing:.02em;margin-left:.1em;text-transform:lowercase}
-  .timescol .tsheet{font-weight:700;font-size:1.2vh;opacity:.7;line-height:1.15}
+  .timescol .tsheet{font-weight:700;font-size:1.2vh;opacity:.7;line-height:1.15;white-space:nowrap}
   
   
   aside{width:var(--side);flex:none;display:none;position:relative;overflow:auto;background:#ffffff;border-right:3px solid var(--accent);height:100%;min-height:100%;align-self:stretch}
@@ -164,7 +166,7 @@
   .topbar .tbm .nm{overflow:hidden;text-overflow:ellipsis}
   .topbar .tbm .at{font-weight:600;color:#cbd5e1}
   .topbar .tbm .at b{font-weight:900;color:#fff}
-  .topbar .tbt{font-weight:900;font-size:.64em;font-variant-numeric:tabular-nums;padding-right:2vw}
+  .topbar .tbt{font-weight:900;font-size:.64em;font-variant-numeric:tabular-nums;padding-right:max(96px,7vw)}
   .topbar .tbt small{font-size:.42em;margin-left:.25em}
   .topbar .tbt .cl{display:inline-block;width:.35em;text-align:center}
   .topbar .tbt .cl.off{opacity:.25}
@@ -347,7 +349,7 @@
   <div class="txt" id="paused-txt">Paused — please ask at the club office.</div>
 </div>
 
-<div class="pvbtns" id="pvBtns"><button type="button" id="gearTop" style="background:none;border:none;color:rgba(30,42,56,.55);font-size:2vh;cursor:pointer;padding:.3vh .6vw;text-shadow:0 1px 2px rgba(255,255,255,.8)" aria-label="Settings">⚙</button><button type="button" id="pvFull" style="background:none;border:none;color:rgba(30,42,56,.55);font-size:2vh;cursor:pointer;padding:.3vh .6vw;text-shadow:0 1px 2px rgba(255,255,255,.8)" aria-label="Full screen">⛶</button></div>
+<div class="pvbtns" id="pvBtns"><button type="button" id="gearTop" style="background:rgba(10,22,40,.55);border:1px solid rgba(255,255,255,.18);color:rgba(240,244,248,.88);font-size:2vh;cursor:pointer;padding:.45vh .75vw;border-radius:10px;text-shadow:none;box-shadow:0 2px 10px rgba(0,0,0,.35)" aria-label="Settings">⚙</button><button type="button" id="pvFull" style="background:rgba(10,22,40,.55);border:1px solid rgba(255,255,255,.18);color:rgba(240,244,248,.88);font-size:2vh;cursor:pointer;padding:.45vh .75vw;border-radius:10px;text-shadow:none;box-shadow:0 2px 10px rgba(0,0,0,.35)" aria-label="Full screen">⛶</button></div>
 
 <div id="err" class="err hid">You must select how many sheets to show. Open ⚙ Customize and pick a number before the display can load.</div>
 
@@ -600,7 +602,7 @@
           el = document.createElement('div'); el.className = 'isslide';
           host.appendChild(el);
           mounted.push({ host: host, m: DisplayAds.mount(el, x.ad, { clubLogo: live && live.clubLogo, fit: 'cover' }) });
-        } else if (x.url) { el = document.createElement('iframe'); el.src = x.url; el.setAttribute('scrolling','yes'); el.style.border = '0'; el.style.overflow = 'auto'; var _z = (typeof TRYO!=='undefined'?Number(TRYO.adZoom):1)||1; el.style.transform='scale('+_z+')'; el.style.transformOrigin='top left'; el.style.width=(100/_z)+'%'; el.style.height=(100/_z)+'%'; el.style.minHeight='100%'; host.appendChild(el); }
+        } else if (x.url) { el = document.createElement('iframe'); el.src = x.url; el.setAttribute('scrolling','no'); el.style.border = '0'; el.style.overflow = 'hidden'; var _z = (typeof TRYO!=='undefined'?Number(TRYO.adZoom):1)||1; el.style.transform='scale('+_z+')'; el.style.transformOrigin='top left'; el.style.width=(100/_z)+'%'; el.style.height=(100/_z)+'%'; el.style.minHeight='0'; el.style.maxHeight='none'; host.style.overflow='hidden'; host.appendChild(el); }
         else { el = document.createElement('img'); el.src = x.data; el.alt = ''; var _z2=(typeof TRYO!=='undefined'?Number(TRYO.adZoom):1)||1; el.style.transform='scale('+_z2+')'; el.style.transformOrigin='top left'; el.style.width=(100/_z2)+'%'; el.style.height=(100/_z2)+'%'; el.style.objectFit=(TRYO&&TRYO.adFit)?'contain':'cover'; host.appendChild(el); }
         el.setAttribute('data-sp', 'A:' + (x.lib || x.id));   
         if (i === 0) el.classList.add('on');
@@ -897,7 +899,7 @@ var popKey = '', popTimer = null;
   setInterval(tickClock, 250);   
 
   
-  var _gear = document.getElementById('gearTop'); if (_gear) _gear.addEventListener('click', function(){ var t = document.getElementById('try'); if (t) t.classList.toggle('hid'); });
+  var _gear = document.getElementById('gearTop'); if (_gear) _gear.addEventListener('click', function(){ var t = document.getElementById('try'); if (t) { t.classList.toggle('hid'); if (!t.classList.contains('hid')) { var b = t.querySelector('.body'); if (b) b.scrollTop = 0; } } });
 
   
   var TRY_HOUSES = { '1': { ring12: '#1f5fbf', ring4: '#c8102e', ice: '#ffffff' }, '2': { ring12: '#0b7a3b', ring4: '#e0a800', ice: '#ffffff' }, '3': { url: '/static/examples/houses/h2.png' }, '4': { url: '/static/examples/houses/h3.png' }, '5': { url: '/static/examples/houses/h4.png' }, '6': { url: '/static/examples/houses/h5.png' } };
@@ -964,9 +966,9 @@ var popKey = '', popTimer = null;
       sw('ad', 'Club communications beside the sheets', 'Club messages and announcements. Off: the sheets fill the screen.') +
       sw('adFit', 'Fit to panel', 'Scale the content to fit the panel. Off: use manual zoom below.') +
       '<div style="padding:8px 0"><input id="adUrl" placeholder="Image or web page URL for the side panel" style="width:100%;padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;margin:4px 0"></div>' +
+      '<div style="padding:6px 0"><label style="color:rgba(240,244,248,.66);font-size:13px">Communications zoom <input id="adZoom" type="number" min="0.3" max="5" step="0.1" value="' + (TRYO.adZoom || 1) + '" style="width:70px;padding:4px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;margin-left:6px"></label><div style="color:rgba(240,244,248,.5);font-size:12px;margin-top:2px">Scales the side page content. The panel clips what doesn’t fit.</div></div>' +
       '<div class="chips" data-grp="sidePos"><span>Communications position</span><button type="button" data-v="left">Left</button><button type="button" data-v="right" class="on">Right</button></div>' +
       '<div class="chips" data-grp="sideW"><span>Communications width</span><button type="button" data-v="50">Half</button><button type="button" data-v="33" class="on">Third</button><button type="button" data-v="25">Quarter</button></div>' +
-      '<div style="padding:6px 0"><label style="color:rgba(240,244,248,.66);font-size:13px">Zoom <input id="adZoom" type="number" min="0.3" max="5" step="0.1" value="' + (TRYO.adZoom || 1) + '" style="width:70px;padding:4px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;margin-left:6px"></label></div>' +
       
       '<div class="hd">Your houses</div>' +
       
@@ -1007,8 +1009,6 @@ var popKey = '', popTimer = null;
         if (e.key === 'Enter') { e.preventDefault(); saveAdUrl(); redraw(); }
       });
     }
-    var adFitRow = document.createElement('div'); adFitRow.innerHTML = sw('adFit','Fit to panel','Scale the content to fit the panel. Off: use manual zoom.'); 
-    try { var adUrlEl = document.getElementById('adUrl'); if (adUrlEl && adUrlEl.parentNode) adUrlEl.parentNode.insertAdjacentHTML('afterend', "<div style='padding:6px 0'><label style='color:rgba(240,244,248,.66);font-size:13px'>Zoom <input id='adZoom' type='number' min='0.3' max='5' step='0.1' value='" + (TRYO.adZoom || 1) + "' style='width:70px;padding:4px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;margin-left:6px'></label></div>"); } catch(e){}
     var zoomEl = document.getElementById('adZoom'); if (zoomEl) zoomEl.addEventListener('change', function(){ TRYO.adZoom = parseFloat(zoomEl.value)||1; try { localStorage.setItem('tryo', JSON.stringify(TRYO)); } catch(e2){} redraw(); });
 
     var redraw = function(){ if (!raw) return; live = tryView(raw); lastKey = ''; render(); if (typeof paint === 'function') paint(); };
