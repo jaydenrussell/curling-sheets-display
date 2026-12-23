@@ -22,7 +22,7 @@ The page works around the fact that the club site does not send CORS headers by 
 4. If Vercel asks for a framework preset, choose the plain/Other option or let it detect the static site plus `api/` function. There is no build step.
 5. Deploy.
 6. Open either `https://<your-project>.vercel.app/` or `https://<your-project>.vercel.app/sheets-display.html`. The root `index.html` redirects to the display.
-7. The display is already configured to call `/api/ccm-proxy?url=` first. If it is not, edit this line near the CCM code in `sheets-display.html`:
+7. The display is already configured to call `/api/ccm-proxy?url=` and nothing else. If it is not, edit this line near the CCM code in `sheets-display.html`:
 
 ```js
 var CCM_PROXY_URL = '/api/ccm-proxy?url=';
@@ -85,7 +85,7 @@ Serve the folder over HTTP rather than opening `sheets-display.html` as a `file:
 npx serve .
 ```
 
-Then open `http://localhost:3000/sheets-display.html`. Without a deployed proxy, the page can fall back to public CORS proxies, but those are rate-limited and unreliable. For a permanent signage setup, use the Vercel function or another proxy you control.
+Then open `http://localhost:3000/sheets-display.html`. The display uses only the configured proxy and does not fall back to public CORS proxies. If the proxy is not running, use “Choose saved page” or paste the HTML, or deploy the Vercel function/another proxy you control.
 
 ## Tests
 
@@ -100,6 +100,8 @@ The tests mock the upstream fetch and cover the allowed host, blocked host, pref
 ## Notes
 
 - The schedule page is public. The proxy does not forward cookies.
+- The display does not use public CORS proxies or analytics/tracking scripts. It calls only the configured `CCM_PROXY_URL`.
+- The CCM URL and side-panel URL are saved in this browser’s `localStorage`. They are per browser and per origin; the preview and the deployed site are different origins, so the value won’t carry over between them.
 - The proxy allowlist is intentionally narrow. If you point it at another club, add that host to `ALLOWED_HOSTS` in `api/ccm-proxy.mjs` or `worker/ccm-proxy.js`.
 - This repository contains no secrets. Keep `esphome/secrets.yaml` and similar local secret files out of any repo that contains them.
 - Check your Vercel plan for commercial-use terms if this is a commercial deployment. Hobby is intended for non-commercial/personal use.

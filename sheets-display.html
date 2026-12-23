@@ -1114,7 +1114,7 @@ window.addEventListener('beforeunload', function(){ try { localStorage.setItem('
       '<button id="ccmParsePaste" class="nx" type="button" style="margin-top:4px">Parse pasted HTML</button>' +
       '<button id="ccmFileBtn" class="nx" type="button" style="margin-top:4px">Choose saved page…</button>' +
       '<input id="ccmFile" type="file" accept=".html,.htm,text/html" style="display:none">' +
-      '<div class="more">Public, but cross-origin: browsers block a direct fetch without a CORS header. Live loads use a proxy; if that fails, save the page (Ctrl+S) and choose the file here.</div>' +
+      '<div class="more">The CCM page is public but cross-origin, so live loads use the configured proxy. If that fails, save the page (Ctrl+S) and choose the file here.</div>' +
       '<div class="hd">Holidays</div><span style="display:block;color:rgba(240,244,248,.66);font-size:13px">Each one comes on by itself around its date. Switch one on to see it now.</span>' +
       '<div class="hol">' + TRY_THEMES.map(function(t){ return '<div class="row' + (TRYO.theme === t[0] ? ' on' : '') + '" data-th="' + t[0] + '" role="switch" tabindex="0"><div class="t"><b>' + t[1] + '</b></div><i class="sw"></i></div>'; }).join('') + '</div>' +
       '<span class="more">…and more: Halloween, Remembrance Day, Valentine\'s Day, St. Patrick\'s Day, Easter, Victoria Day and Canada Day.</span>' +
@@ -1123,8 +1123,19 @@ window.addEventListener('beforeunload', function(){ try { localStorage.setItem('
       '</div><div class="foot"></div>';
     p.classList.add('hid');
     document.body.appendChild(p);
-    var ccmInput = document.getElementById('ccmUrl'); if (ccmInput) { try { ccmInput.value = localStorage.getItem('ccmUrl') || ''; } catch(e){} }
-    var adInput = document.getElementById('adUrl'); if (adInput) { try { adInput.value = TRYO.adUrl || ''; } catch(e){} adInput.addEventListener('change', function(){ TRYO.adUrl = adInput.value.trim(); try { localStorage.setItem('tryo', JSON.stringify(TRYO)); } catch(e2){} redraw(); }); }
+    var adInput = document.getElementById('adUrl'); if (adInput) {
+      try { adInput.value = TRYO.adUrl || ''; } catch(e){}
+      function saveAdUrl(){
+        TRYO.adUrl = adInput.value.trim();
+        try { localStorage.setItem('tryo', JSON.stringify(TRYO)); } catch(e2){}
+      }
+      adInput.addEventListener('input', saveAdUrl);
+      adInput.addEventListener('change', function(){ saveAdUrl(); redraw(); });
+      adInput.addEventListener('blur', saveAdUrl);
+      adInput.addEventListener('keydown', function(e){
+        if (e.key === 'Enter') { e.preventDefault(); saveAdUrl(); redraw(); }
+      });
+    }
     var adFitRow = document.createElement('div'); adFitRow.innerHTML = sw('adFit','Fit to panel','Scale the content to fit the panel. Off: use manual zoom.'); 
     try { var adUrlEl = document.getElementById('adUrl'); if (adUrlEl && adUrlEl.parentNode) adUrlEl.parentNode.insertAdjacentHTML('afterend', "<div style='padding:6px 0'><label style='color:rgba(240,244,248,.66);font-size:13px'>Zoom <input id='adZoom' type='number' min='0.3' max='5' step='0.1' value='" + (TRYO.adZoom || 1) + "' style='width:70px;padding:4px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;margin-left:6px'></label></div>"); } catch(e){}
     var zoomEl = document.getElementById('adZoom'); if (zoomEl) zoomEl.addEventListener('change', function(){ TRYO.adZoom = parseFloat(zoomEl.value)||1; try { localStorage.setItem('tryo', JSON.stringify(TRYO)); } catch(e2){} redraw(); });
@@ -1455,9 +1466,10 @@ window.addEventListener('beforeunload', function(){ try { localStorage.setItem('
       clearTimeout(toastCcm._t);
       toastCcm._t = setTimeout(function(){ t.className = 'ccmtoast'; }, 8000);
     }
-    // Optional: your own CORS proxy (Cloudflare Worker, Vercel API route, your server, etc.).
-    // Leave empty to use the public list below. Include the query parameter your
-    // proxy expects, e.g. 'https://xxx.workers.dev/?url='.
+    // Required proxy for live loads: Vercel API route, Cloudflare Worker, or a
+    // same-origin /proxy endpoint. Include the query parameter it expects.
+    // Public CORS proxies are intentionally disabled: they are rate-limited and
+    // often fail, which produces noisy console errors and unreliable schedules.
     var CCM_PROXY_URL = '/api/ccm-proxy?url=';
 
     function ccmSameOrigin(u){
@@ -1474,38 +1486,34 @@ window.addEventListener('beforeunload', function(){ try { localStorage.setItem('
       function st(msg, ok){ setCcmStatus(msg, ok, auto && hadData); }
       st('Loading schedule…', true);
 
-      var publicProxies = [
-        'https://api.allorigins.win/get?url=',
-        'https://api.allorigins.win/raw?url=',
-        'https://api.codetabs.com/v1/proxy?quest=',
-        'https://corsproxy.io/?url=',
-        'https://corsproxy.org/?url=',
-        'https://cors.eu.org/',
-        'https://test.cors.workers.dev/?',
-        'https://thingproxy.freeboard.io/fetch/'
-      ];
-      // Your proxy first (it can be a Worker or a same-origin /proxy endpoint),
-      // then the public list; same-origin uses the direct fetch only.
-      var proxies = sameOrigin ? [] : (CCM_PROXY_URL ? [CCM_PROXY_URL].concat(publicProxies) : publicProxies);
+      // Live loads go through one proxy only. Same-origin URLs are fetched directly.
+      var proxies = sameOrigin ? [] : (CCM_PROXY_URL ? [CCM_PROXY_URL] : []);
+      if (!sameOrigin && !proxies.length) {
+        st('No CCM proxy configured. Set CCM_PROXY_URL to /api/ccm-proxy?url= or your own proxy.', false);
+        return;
+      }
+
+      function directFetch(){
+        var c0 = new AbortController(), t0 = setTimeout(function(){ try { c0.abort(); } catch (e) {} }, 9000);
+        fetch(url, { cache: 'no-store', credentials: 'omit', signal: c0.signal }).then(function(r){
+          clearTimeout(t0);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.text();
+        }).then(function(txt){
+          clearTimeout(t0);
+          var n = applyCcmHtml(ccmPayload(txt), true, auto && hadData);
+          if (n) st('Loaded schedule · ' + n + ' games', true);
+          else st('That page has no games on it yet. Try again later, or use “Choose saved page”.', false);
+        }).catch(function(){
+          clearTimeout(t0);
+          st('Could not reach the schedule. Check the URL or your connection.', false);
+        });
+      }
+
       function attempt(i){
         if (i >= proxies.length) {
-          // last resort: direct (only works if the browser is allowed to read the club page)
-          var c0 = new AbortController(), t0 = setTimeout(function(){ try { c0.abort(); } catch (e) {} }, 9000);
-          fetch(url, { cache: 'no-store', credentials: 'omit', signal: c0.signal }).then(function(r){
-            clearTimeout(t0);
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-            return r.text();
-          }).then(function(txt){
-            clearTimeout(t0);
-            var n = applyCcmHtml(ccmPayload(txt), true, auto && hadData);
-            if (n) st('Loaded schedule · ' + n + ' games', true);
-            else st('That page has no games on it yet. Try again later, or use “Choose saved page”.', false);
-          }).catch(function(){
-            clearTimeout(t0);
-            st(sameOrigin
-              ? 'Could not reach the schedule. Check the URL or your connection.'
-              : 'Could not load the schedule: the club page is public but cross-origin, so the browser blocks a direct read. Try a different network/proxy, or use “Choose saved page” / paste the HTML.', false);
-          });
+          if (sameOrigin) directFetch();
+          else st('The CCM proxy did not return the schedule. Check /api/ccm-proxy, redeploy, or use “Choose saved page”.', false);
           return;
         }
         var u = proxies[i] + encodeURIComponent(url);
@@ -1532,13 +1540,21 @@ window.addEventListener('beforeunload', function(){ try { localStorage.setItem('
     if (ccmInput) {
       try {
         var savedCcmUrl = localStorage.getItem('ccmUrl');
-        ccmInput.value = (savedCcmUrl === null ? CCM_DEFAULT_URL : savedCcmUrl);
+        ccmInput.value = (savedCcmUrl && savedCcmUrl.trim()) ? savedCcmUrl : CCM_DEFAULT_URL;
       } catch (e) { ccmInput.value = CCM_DEFAULT_URL; }
-      ccmInput.addEventListener('change', function(){
-        try { localStorage.setItem('ccmUrl', ccmInput.value.trim()); } catch (e) {}
-      });
+      function saveCcmUrl(){
+        var v = ccmInput.value.trim();
+        if (v) { try { localStorage.setItem('ccmUrl', v); } catch (e) {} }
+      }
+      ccmInput.addEventListener('input', saveCcmUrl);
+      ccmInput.addEventListener('change', saveCcmUrl);
+      ccmInput.addEventListener('blur', saveCcmUrl);
       ccmInput.addEventListener('keydown', function(e){
-        if (e.key === 'Enter') { e.preventDefault(); loadCcm(false); }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saveCcmUrl();
+          loadCcm(false);
+        }
       });
     }
     var ccmBtn0 = document.getElementById('ccmFetch');
