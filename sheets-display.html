@@ -1313,6 +1313,7 @@ var popKey = '', popTimer = null;
       return null;
     }
     function ccmParseGames(html){
+      if (/no upcoming games to display/i.test(String(html || ''))) return [];
       var out = [];
       var doc = null;
       try { doc = new DOMParser().parseFromString(html, 'text/html'); } catch (e) {}
@@ -1433,7 +1434,8 @@ var popKey = '', popTimer = null;
       if (!html) { if (!silent) setStatus('no HTML to parse', false); return 0; }
       var games = ccmParseGames(html);
       if (!games || !games.length) {
-        if (!silent) setStatus('no games found on that page — check the URL, or use “Choose saved page”', false);
+        var _noGames = /no upcoming games to display/i.test(String(html || ''));
+        if (!silent) setStatus(_noGames ? 'No games to display today.' : 'no games found on that page — check the URL, or use “Choose saved page”', false);
         return 0;
       }
       var blocks = ccmBlocksFrom(games);
