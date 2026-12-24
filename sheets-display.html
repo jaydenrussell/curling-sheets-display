@@ -392,7 +392,7 @@
   var $ = function(id){ return document.getElementById(id); };
   var main = $('main');
   
-  var TRYO = { ad: true, msg: false, logos: false, theme: 'snow', pop: true, next: false, houses: false, place: 'top', hs: 50, letters: '0', sheets: null, times: true, timesSide: 'left', dark: false, adUrl: '', sidePos: 'right', sideW: 33, adFit: true, adZoom: 1 };
+  var TRYO = { ad: true, msg: false, logos: false, theme: 'snow', pop: true, next: false, houses: false, place: 'top', hs: 50, letters: '0', sheets: null, times: true, timesSide: 'left', dark: true, adUrl: 'https://simcoecurlingclub.ca/index.php?option=com_content&view=article&id=448&tmpl=component', sidePos: 'left', sideW: 33, adFit: true, adZoom: 1.5 };
   try { var _saved = JSON.parse(localStorage.getItem('tryo') || 'null'); if (_saved && typeof _saved === 'object') Object.assign(TRYO, _saved); } catch(e) {}
   if (TRYO.dark === true || TRYO.dark === '1' || TRYO.dark === 'true') document.body.classList.add('dark');
   if (TRYO.place === 'top') document.body.classList.add('tb');
