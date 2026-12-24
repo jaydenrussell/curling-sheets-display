@@ -273,6 +273,16 @@
   .try .foot a{font:800 14px Montserrat,Arial,sans-serif;text-decoration:none;border-radius:10px;padding:10px 14px}
   .try .foot a.go{background:#29abe2;color:#0e1824}
   .try .foot a.back{color:rgba(240,244,248,.8)}
+  .try .foot.cfg{display:block;padding:10px 20px 14px}
+  .try .foot.cfg input{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;font:600 13px Montserrat,Arial,sans-serif}
+  .try .cfgBtns{display:flex;gap:8px;margin-top:8px}
+  .try .cfgSave{flex:1;font:800 14px Montserrat,Arial,sans-serif;color:#0e1824;background:#29abe2;border:0;border-radius:10px;padding:10px 12px;cursor:pointer}
+  .try .cfgSave:hover{background:#4bbbe9}
+  .try .cfgSave[disabled]{opacity:.55;cursor:default}
+  .try .cfgDiscard{font:700 13px Montserrat,Arial,sans-serif;color:rgba(240,244,248,.82);background:transparent;border:1.5px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 12px;cursor:pointer}
+  .try .cfgStatus{font:600 12px/1.35 Montserrat,Arial,sans-serif;margin-top:7px;min-height:16px;color:rgba(240,244,248,.65)}
+  .try .cfgStatus.cfg-ok{color:#7ee2a8}
+  .try .cfgStatus.cfg-err{color:#ffb4b4}
   .try .x{margin-left:auto;font:800 14px Montserrat,Arial,sans-serif;color:#fff;background:#e63946;border:0;border-radius:9px;padding:7px 14px;cursor:pointer;box-shadow:0 4px 14px rgba(230,57,70,.35)}
   .try .x:hover{background:#cf2f3c}
   
@@ -392,9 +402,14 @@
   var $ = function(id){ return document.getElementById(id); };
   var main = $('main');
   
-  // Global display configuration — one source of truth for every device/viewer.
-  // Change these values here to update the experience for everyone.
-  var TRYO = { ad: true, msg: false, logos: false, theme: 'snow', pop: true, next: false, houses: false, place: 'top', hs: 50, letters: '0', sheets: null, times: true, timesSide: 'left', dark: true, adUrl: 'https://simcoecurlingclub.ca/index.php?option=com_content&view=article&id=448&tmpl=component', sidePos: 'left', sideW: 33, adFit: true, adZoom: 1.5 };
+  // Default display settings. Saved global settings (Customize -> Save for everyone)
+  // override these for every viewer; edit them here to change the fallback defaults.
+  var CCM_DEFAULT_URL = 'https://simcoecurlingclub.ca/index.php?option=com_curling&view=tss&layout=screen&tmpl=component_only';
+  var DEFAULT_TRYO = { ad: true, msg: false, logos: false, theme: 'snow', pop: true, next: false, houses: false, place: 'top', hs: 50, letters: '0', sheets: null, times: true, timesSide: 'left', dark: true, adUrl: 'https://simcoecurlingclub.ca/index.php?option=com_content&view=article&id=448&tmpl=component', sidePos: 'left', sideW: 33, adFit: true, adZoom: 1.5 };
+  var TRYO = Object.assign({}, DEFAULT_TRYO);
+  var SAVED_TRYO = Object.assign({}, DEFAULT_TRYO);
+  var SAVED_CCM_URL = CCM_DEFAULT_URL;
+  var PREVIEW_DIRTY = false;
   if (TRYO.dark === true || TRYO.dark === '1' || TRYO.dark === 'true') document.body.classList.add('dark');
   if (TRYO.place === 'top') document.body.classList.add('tb');
   
@@ -1024,7 +1039,7 @@ var popKey = '', popTimer = null;
     var sw = function(k, title, txt){ return '<div class="row' + (TRYO[k] ? ' on' : '') + '" data-k="' + k + '" role="switch" tabindex="0" aria-checked="' + !!TRYO[k] + '"><div class="t"><b>' + title + '</b><span>' + txt + '</span></div><i class="sw"></i></div>'; };
     var p = document.createElement('div'); p.className = 'try'; p.id = 'try';
     p.innerHTML = '<h2><span><em>Customize</em></span><button class="x" type="button" id="tryHide">Hide ›</button></h2>' +
-      '<div class="sub">Switch things on and off to see what your TV can show. Only you see these changes.<span class="turn">📱 Turn your phone sideways to see it like a TV.</span></div><div class="body">' +
+      '<div class="sub">Toggle things to preview them on this screen. Nothing changes for other viewers until you click Save for everyone.<span class="turn">📱 Turn your phone sideways to see it like a TV.</span></div><div class="body">' +
       sw('ad', 'Club communications beside the sheets', 'Club messages and announcements. Off: the sheets fill the screen.') +
       sw('adFit', 'Fit to panel', 'Scale the content to fit the panel. Off: use manual zoom below.') +
       '<div style="padding:8px 0"><input id="adUrl" placeholder="Image or web page URL for the side panel" style="width:100%;padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;margin:4px 0"></div>' +
@@ -1055,13 +1070,18 @@ var popKey = '', popTimer = null;
       '<span class="more">…and more: Halloween, Remembrance Day, Valentine\'s Day, St. Patrick\'s Day, Easter, Victoria Day and Canada Day.</span>' +
       sw('pop', 'Characters peeking out', 'Now and then, a holiday character peeks out from the edge.') +
       
-      '</div><div class="foot"></div>';
+      '</div><div class="foot cfg">' +
+      '<input id="cfgPass" type="password" autocomplete="off" placeholder="Admin password to save globally" aria-label="Admin password">' +
+      '<div class="cfgBtns"><button class="cfgSave" id="cfgSave" type="button">Save for everyone</button><button class="cfgDiscard" id="cfgDiscard" type="button">Discard</button></div>' +
+      '<div class="cfgStatus" id="cfgStatus" role="status" aria-live="polite"></div>' +
+      '</div>';
     p.classList.add('hid');
     document.body.appendChild(p);
     var adInput = document.getElementById('adUrl'); if (adInput) {
       try { adInput.value = TRYO.adUrl || ''; } catch(e){}
       function saveAdUrl(){
         TRYO.adUrl = adInput.value.trim();
+        markDirty();
       }
       adInput.addEventListener('input', saveAdUrl);
       adInput.addEventListener('change', function(){ saveAdUrl(); redraw(); });
@@ -1070,7 +1090,7 @@ var popKey = '', popTimer = null;
         if (e.key === 'Enter') { e.preventDefault(); saveAdUrl(); redraw(); }
       });
     }
-    var zoomEl = document.getElementById('adZoom'); if (zoomEl) zoomEl.addEventListener('change', function(){ TRYO.adZoom = parseFloat(zoomEl.value)||1; redraw(); });
+    var zoomEl = document.getElementById('adZoom'); if (zoomEl) zoomEl.addEventListener('change', function(){ TRYO.adZoom = parseFloat(zoomEl.value)||1; markDirty(); redraw(); });
 
     var redraw = function(){ if (!raw) return; live = tryView(raw); lastKey = ''; render(); if (typeof paint === 'function') paint(); };
     var paint = function(){
@@ -1079,6 +1099,7 @@ var popKey = '', popTimer = null;
       var tn = $('tryNext'); if (tn) tn.textContent = TRYO.next ? '⏮ Back to this draw' : '⏭ Show the next draw';
       [].forEach.call(p.querySelectorAll('.chips button'), function(b){ var g = b.parentNode.dataset.grp; b.classList.toggle('on', String(TRYO[g]) === b.dataset.v); });
       document.body.classList.toggle('dark', TRYO.dark === true || TRYO.dark === '1' || TRYO.dark === 'true');
+      document.body.classList.toggle('tb', TRYO.place === 'top');
       document.getElementById('stage').classList.toggle('right', TRYO.timesSide === 'right');
       var tc = document.getElementById('timescol');
       if (tc) {
@@ -1089,11 +1110,154 @@ var popKey = '', popTimer = null;
         else tc.innerHTML = '';
       }
     };
-    p.addEventListener('click', function(e){ var b = e.target.closest('.chips button'); if (!b) return; var g = b.parentNode.dataset.grp; TRYO[g] = (g === 'hs' || g === 'sheets' || g === 'sideW') ? Number(b.dataset.v) : b.dataset.v; document.getElementById('err').classList.add('hid'); paint(); redraw(); });
+
+    var APPLIED_CONFIG_KEY = '';
+    var globalConfigBusy = false;
+
+    function setCfgStatus(msg, kind){
+      var el = document.getElementById('cfgStatus');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.className = 'cfgStatus' + (kind ? ' cfg-' + kind : '');
+    }
+    function markDirty(){
+      PREVIEW_DIRTY = true;
+      setCfgStatus('Preview only — not saved for other viewers yet.', '');
+    }
+    function normalizeGlobal(cfg){
+      var next = Object.assign({}, DEFAULT_TRYO);
+      var nextCcm = CCM_DEFAULT_URL;
+      if (cfg && typeof cfg === 'object') {
+        Object.keys(DEFAULT_TRYO).forEach(function(k){
+          if (Object.prototype.hasOwnProperty.call(cfg, k)) next[k] = cfg[k];
+        });
+        if (typeof cfg.ccmUrl === 'string' && cfg.ccmUrl.trim()) nextCcm = cfg.ccmUrl.trim();
+      }
+      return { tryo: next, ccmUrl: nextCcm };
+    }
+    function configKey(cfg){
+      var n = normalizeGlobal(cfg);
+      return JSON.stringify({ t: n.tryo, c: n.ccmUrl });
+    }
+    function applyConfig(cfg){
+      var n = normalizeGlobal(cfg);
+      var prevCcm = (ccmInput && ccmInput.value || '').trim();
+      Object.keys(TRYO).forEach(function(k){ delete TRYO[k]; });
+      Object.assign(TRYO, n.tryo);
+      SAVED_TRYO = Object.assign({}, n.tryo);
+      SAVED_CCM_URL = n.ccmUrl;
+      PREVIEW_DIRTY = false;
+      if (ccmInput) ccmInput.value = n.ccmUrl;
+      if (adInput) adInput.value = TRYO.adUrl || '';
+      if (zoomEl) zoomEl.value = TRYO.adZoom || 1;
+      document.body.classList.toggle('dark', TRYO.dark === true || TRYO.dark === '1' || TRYO.dark === 'true');
+      document.body.classList.toggle('tb', TRYO.place === 'top');
+      paint();
+      if (raw) { live = tryView(raw); lastKey = ''; render(); paint(); }
+      else render();
+      return prevCcm;
+    }
+    function fetchGlobalConfig(){
+      if (!window.fetch) return Promise.resolve(null);
+      var ctrl = null;
+      try { ctrl = new AbortController(); } catch (e) {}
+      var timer = setTimeout(function(){ try { if (ctrl) ctrl.abort(); } catch (e) {} }, 3000);
+      return fetch('/api/site-config?cb=' + Date.now(), {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function(r){
+        return r.ok ? r.json() : null;
+      }).then(function(data){
+        clearTimeout(timer);
+        return (data && typeof data === 'object') ? data : null;
+      }).catch(function(){
+        clearTimeout(timer);
+        return null;
+      });
+    }
+    function pollGlobalConfig(){
+      if (globalConfigBusy) return;
+      globalConfigBusy = true;
+      fetchGlobalConfig().then(function(data){
+        globalConfigBusy = false;
+        if (!data) return;
+        if (!data.config || PREVIEW_DIRTY) return;
+        var k = configKey(data.config);
+        if (k === APPLIED_CONFIG_KEY) return;
+        var prevCcm = (ccmInput && ccmInput.value || '').trim();
+        applyConfig(data.config);
+        APPLIED_CONFIG_KEY = k;
+        if (prevCcm && ccmInput && (ccmInput.value || '').trim() !== prevCcm) loadCcm(false);
+      });
+    }
+    function saveGlobal(){
+      var saveBtn = document.getElementById('cfgSave');
+      var passEl = document.getElementById('cfgPass');
+      var password = passEl ? passEl.value : '';
+      if (!password) {
+        setCfgStatus('Enter the admin password to save globally.', 'err');
+        if (passEl) passEl.focus();
+        return;
+      }
+      var cfg = normalizeGlobal({ ccmUrl: (ccmInput && ccmInput.value || '').trim() });
+      Object.assign(cfg.tryo, TRYO);
+      cfg.tryo.ccmUrl = cfg.ccmUrl;
+      var prevSavedCcm = SAVED_CCM_URL;
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
+      setCfgStatus('Saving for everyone…', '');
+      fetch('/api/site-config', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'x-admin-password': password },
+        body: JSON.stringify({ config: cfg.tryo })
+      }).then(function(res){
+        return res.text().then(function(t){
+          var data = null;
+          try { data = t ? JSON.parse(t) : null; } catch (e) {}
+          if (!res.ok) throw new Error((data && data.error) || ('Save failed (' + res.status + ')'));
+          return data || {};
+        });
+      }).then(function(data){
+        var savedCfg = (data && data.config) ? data.config : cfg.tryo;
+        applyConfig(savedCfg);
+        APPLIED_CONFIG_KEY = configKey(savedCfg);
+        if (passEl) passEl.value = '';
+        setCfgStatus('Saved for everyone.', 'ok');
+        if (SAVED_CCM_URL && SAVED_CCM_URL !== prevSavedCcm) loadCcm(false);
+      }).catch(function(err){
+        setCfgStatus((err && err.message) || 'Could not save global settings.', 'err');
+      }).then(function(){
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save for everyone'; }
+      });
+    }
+    function discardPreview(){
+      var base = Object.assign({}, SAVED_TRYO);
+      base.ccmUrl = SAVED_CCM_URL;
+      var prevCcm = applyConfig(base);
+      APPLIED_CONFIG_KEY = configKey(base);
+      setCfgStatus('Reverted to the saved global settings.', '');
+      if (SAVED_CCM_URL && SAVED_CCM_URL !== prevCcm) loadCcm(false);
+      fetchGlobalConfig().then(function(data){
+        if (!data || !data.config || PREVIEW_DIRTY) return;
+        var k = configKey(data.config);
+        if (k === APPLIED_CONFIG_KEY) return;
+        var prevCcm2 = applyConfig(data.config);
+        APPLIED_CONFIG_KEY = k;
+        setCfgStatus('Loaded the latest saved global settings.', '');
+        if (SAVED_CCM_URL && SAVED_CCM_URL !== prevCcm2) loadCcm(false);
+      });
+    }
+    p.addEventListener('click', function(e){ var b = e.target.closest('.chips button'); if (!b) return; var g = b.parentNode.dataset.grp; var nv = (g === 'hs' || g === 'sheets' || g === 'sideW') ? Number(b.dataset.v) : b.dataset.v; if (String(TRYO[g]) !== String(nv)) markDirty(); TRYO[g] = nv; document.getElementById('err').classList.add('hid'); paint(); redraw(); });
     p.addEventListener('click', function(e){ var r = e.target.closest('[data-k],[data-th]'); if (r) flip(r); });
     p.addEventListener('keydown', function(e){ var r = e.target.closest('[data-k],[data-th]'); if (r && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); flip(r); } });
-    if ($('tryNext')) $('tryNext').addEventListener('click', function(){ TRYO.next = !TRYO.next; paint(); redraw(); });
+    if ($('tryNext')) $('tryNext').addEventListener('click', function(){ TRYO.next = !TRYO.next; markDirty(); paint(); redraw(); });
     $('tryHide').addEventListener('click', function(){ p.classList.add('hid'); });
+    var cfgPassEl = document.getElementById('cfgPass');
+    var cfgSaveEl = document.getElementById('cfgSave');
+    if (cfgSaveEl) cfgSaveEl.addEventListener('click', saveGlobal);
+    if ($('cfgDiscard')) $('cfgDiscard').addEventListener('click', discardPreview);
+    if (cfgPassEl) cfgPassEl.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); saveGlobal(); } });
     var tT = null, tShow = function(ms){ $('pvBtns').classList.add('on'); clearTimeout(tT); tT = setTimeout(function(){ $('pvBtns').classList.remove('on'); }, ms || 4000); };
     var tLabel = function(){ $('pvFull').textContent = document.fullscreenElement ? '✕' : '⛶'; };
     document.addEventListener('mousemove', function(){ tShow(3000); });
@@ -1113,6 +1277,7 @@ var popKey = '', popTimer = null;
     function flip(r){
       if (r.dataset.k) TRYO[r.dataset.k] = !TRYO[r.dataset.k];
       else if (r.dataset.th) TRYO.theme = TRYO.theme === r.dataset.th ? '' : r.dataset.th;
+      markDirty();
       paint(); redraw();
     }
 
@@ -1360,8 +1525,8 @@ var popKey = '', popTimer = null;
             ccmBlocks: [],
             ccmCurIdx: 0
           };
-          live = tryView(_minimalRaw);
-          raw = null;
+          raw = _minimalRaw;
+          live = tryView(raw);
           try { localStorage.removeItem('ccmCache'); } catch (e) {}
           render();
         }
@@ -1511,10 +1676,10 @@ var popKey = '', popTimer = null;
       attempt(0);
     }
 
-    var CCM_DEFAULT_URL = 'https://simcoecurlingclub.ca/index.php?option=com_curling&view=tss&layout=screen&tmpl=component_only';
     var ccmInput = document.getElementById('ccmUrl');
     if (ccmInput) {
-      ccmInput.value = CCM_DEFAULT_URL;
+      ccmInput.value = SAVED_CCM_URL || CCM_DEFAULT_URL;
+      ccmInput.addEventListener('input', markDirty);
       ccmInput.addEventListener('keydown', function(e){
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -1558,12 +1723,31 @@ var popKey = '', popTimer = null;
       }
     } catch (e) {}
     if (!live) render();
-    setTimeout(function(){ if (ccmInput && (ccmInput.value || '').trim()) loadCcm(false); }, 700);
-    if (window.__ccmTimer) clearInterval(window.__ccmTimer);
-    window.__ccmTimer = setInterval(function(){
-      var inp = document.getElementById('ccmUrl');
-      if (inp && (inp.value || '').trim()) loadCcm(false);
-    }, 5 * 60 * 1000);
+    function startSchedule(){
+      setTimeout(function(){ if (ccmInput && (ccmInput.value || '').trim()) loadCcm(false); }, 700);
+      if (window.__ccmTimer) clearInterval(window.__ccmTimer);
+      window.__ccmTimer = setInterval(function(){
+        var inp = document.getElementById('ccmUrl');
+        if (inp && (inp.value || '').trim()) loadCcm(false);
+      }, 5 * 60 * 1000);
+    }
+    globalConfigBusy = true;
+    fetchGlobalConfig().then(function(data){
+      globalConfigBusy = false;
+      if (data) {
+        if (data.saveEnabled === false && !PREVIEW_DIRTY) setCfgStatus('Global saving is not set up on the server yet. See README.', '');
+      }
+      if (data && data.config) {
+        applyConfig(data.config);
+        APPLIED_CONFIG_KEY = configKey(data.config);
+      } else if (!PREVIEW_DIRTY) {
+        applyConfig(null);
+        APPLIED_CONFIG_KEY = configKey(null);
+      }
+      startSchedule();
+    });
+    if (window.__cfgTimer) clearInterval(window.__cfgTimer);
+    window.__cfgTimer = setInterval(pollGlobalConfig, 60 * 1000);
   })();
   
   (function(){
