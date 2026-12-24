@@ -487,6 +487,26 @@
   
   function render(){
     if (!live) return;
+    if (live && !live.paused && live.ccmBlocks && live.ccmBlocks.length) {
+      var _now = Date.now();
+      var _blocks = live.ccmBlocks;
+      var _curIdx = (typeof live.ccmCurIdx === 'number') ? live.ccmCurIdx : 0;
+      var _newIdx = 0;
+      for (var _i = 0; _i < _blocks.length; _i++) {
+        var _d = _blocks[_i].date instanceof Date ? _blocks[_i].date : new Date(_blocks[_i].date);
+        if (!isNaN(_d.getTime()) && _d.getTime() <= _now + 30000) _newIdx = _i;
+      }
+      if (_newIdx !== _curIdx) {
+        live.ccmCurIdx = _newIdx;
+        var _cur = _blocks[_newIdx];
+        var _nxt = _blocks[_newIdx + 1];
+        function _drawObj(b, name, id){ return { name: name, id: id, startsAt: ccmLocalISO(b.date instanceof Date ? b.date : new Date(b.date)), games: b.games }; }
+        live.current = _cur ? _drawObj(_cur, 'Today', 'ccm-current') : undefined;
+        live.next = _nxt ? _drawObj(_nxt, 'Next', 'ccm-next') : undefined;
+        live.showDraw = live.current || live.next;
+        drawCcmTimes(live.ccmBlocks, _newIdx);
+      }
+    }
     var r = document.documentElement.style, L = live.look || {};
     if (LK_TRY) L = Object.assign({}, L, LK_TRY);
     
