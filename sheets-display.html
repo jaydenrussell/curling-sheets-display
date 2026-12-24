@@ -75,6 +75,7 @@
   #pop{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden;z-index:4}
   #msched{display:none}
   .mcomm-label{display:none}
+  .nogames{grid-column:1/-1;display:flex;align-items:center;justify-content:center;font:700 3vh 'Open Sans',Arial,sans-serif;color:var(--ink2);text-align:center;padding:4vh;min-height:40vh}
   .peek{position:absolute;width:19vh;height:19vh}
   .peek .in{width:100%;height:100%;transform:translateY(105%);animation:peek 2.2s cubic-bezier(.3,.7,.3,1) forwards}
   .peek .in svg{width:100%;height:100%;display:block;filter:drop-shadow(0 .6vh 1vh rgba(0,0,0,.25))}
@@ -542,6 +543,10 @@
     var shown = live.showDraw !== undefined ? live.showDraw : (cur || nxt);   
     drawBox = shown ? { d: shown } : null;   
     var labels = live.sheetLabels || [];
+    if (!labels.length || !(shown && shown.games && shown.games.length)) {
+      main.innerHTML = '<div class="nogames">No games to display right now.</div>';
+      return;
+    }
     r.setProperty('--cols', String(Math.max(1, labels.length)));
     main.classList.toggle('dense', labels.length >= 7 || (hasSide && labels.length >= 5));
     main.classList.toggle('few', labels.length >= 1 && labels.length <= 3);
@@ -623,7 +628,7 @@
     }).join('#');
     if (key === mobileKey) return;
     mobileKey = key;
-    if (!blocks.length) { host.innerHTML = '<div class="mempty">No games are scheduled for this day.</div>'; return; }
+    if (!blocks.length) { host.innerHTML = '<div class="mempty">No games to display right now.</div>'; return; }
     var nowTs = Date.now(), curIdx = -1;
     blocks.forEach(function(b, i){ if (b.date.getTime() <= nowTs) curIdx = i; });
     host.innerHTML = blocks.map(function(b, bi){
