@@ -274,12 +274,19 @@
   .try .foot a.go{background:#29abe2;color:#0e1824}
   .try .foot a.back{color:rgba(240,244,248,.8)}
   .try .foot.cfg{display:block;padding:10px 20px 14px}
+  .try .cfgBlock.off,.try .cfgPass.off,.try .cfgHint.off,.try .cfgLink.off,.try .setup.off{display:none}
   .try .foot.cfg input{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;font:600 13px Montserrat,Arial,sans-serif}
-  .try .cfgBtns{display:flex;gap:8px;margin-top:8px}
-  .try .cfgSave{flex:1;font:800 14px Montserrat,Arial,sans-serif;color:#0e1824;background:#29abe2;border:0;border-radius:10px;padding:10px 12px;cursor:pointer}
+  .try .cfgHd{font:900 11px Montserrat,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#29abe2;margin:12px 0 6px}
+  .try .cfgUser .cfgBtns{margin-top:0}
+  .try .cfgBtns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+  .try .cfgSave{flex:1 1 120px;font:800 14px Montserrat,Arial,sans-serif;color:#0e1824;background:#29abe2;border:0;border-radius:10px;padding:10px 12px;cursor:pointer}
   .try .cfgSave:hover{background:#4bbbe9}
   .try .cfgSave[disabled]{opacity:.55;cursor:default}
   .try .cfgDiscard{font:700 13px Montserrat,Arial,sans-serif;color:rgba(240,244,248,.82);background:transparent;border:1.5px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 12px;cursor:pointer}
+  .try .cfgLink{font:700 12.5px Montserrat,Arial,sans-serif;color:#9dd7f2;background:transparent;border:0;padding:8px 4px;cursor:pointer;text-decoration:underline}
+  .try .cfgHint{font:600 12px/1.4 Montserrat,Arial,sans-serif;color:rgba(240,244,248,.65);margin-top:10px}
+  .try .cfgHint code{font-size:11.5px;color:#cfefff}
+  .try .setup{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:rgba(41,171,226,.16);border:1px solid rgba(41,171,226,.45);font:600 12.5px/1.4 Montserrat,Arial,sans-serif;color:#d9f2ff}
   .try .cfgStatus{font:600 12px/1.35 Montserrat,Arial,sans-serif;margin-top:7px;min-height:16px;color:rgba(240,244,248,.65)}
   .try .cfgStatus.cfg-ok{color:#7ee2a8}
   .try .cfgStatus.cfg-err{color:#ffb4b4}
@@ -401,15 +408,38 @@
   'use strict';
   var $ = function(id){ return document.getElementById(id); };
   var main = $('main');
-  
-  // Default display settings. Saved global settings (Customize -> Save for everyone)
-  // override these for every viewer; edit them here to change the fallback defaults.
-  var CCM_DEFAULT_URL = 'https://simcoecurlingclub.ca/index.php?option=com_curling&view=tss&layout=screen&tmpl=component_only';
-  var DEFAULT_TRYO = { ad: true, msg: false, logos: false, theme: 'snow', pop: true, next: false, houses: false, place: 'top', hs: 50, letters: '0', sheets: null, times: true, timesSide: 'left', dark: true, adUrl: 'https://simcoecurlingclub.ca/index.php?option=com_content&view=article&id=448&tmpl=component', sidePos: 'left', sideW: 33, adFit: true, adZoom: 1.5 };
-  var TRYO = Object.assign({}, DEFAULT_TRYO);
-  var SAVED_TRYO = Object.assign({}, DEFAULT_TRYO);
-  var SAVED_CCM_URL = CCM_DEFAULT_URL;
+
+  // Portable deployment endpoints. Relative by default so the page works at the
+  // site root or in any subfolder. Set absolute URLs when the HTML and a helper
+  // are on different domains.
+  var CCM_PROXY_URL = 'api/ccm-proxy?url=';
+  var SITE_CONFIG_URL = 'api/site-config';
+  var SITE_CONFIG_STATIC_URL = 'site-config.json';
+  var LOCAL_CONFIG_KEY = 'curlingSheetsUserConfig';
+
+  // Optional shared defaults baked into this HTML. To use them, replace null
+  // with an object based on STARTER_TRYO (and set the URL if needed). Leaving
+  // these unset lets the save endpoint or site-config.json supply defaults.
+  // If no source supplies shared defaults, Customize opens on first run and
+  // offers a one-time "Save as defaults" action when saving is available.
+  var HTML_DEFAULTS_TRYO = null;
+  var HTML_DEFAULTS_CCM_URL = '';
+  var HTML_DEFAULTS = (HTML_DEFAULTS_TRYO && typeof HTML_DEFAULTS_TRYO === 'object') ? true : false;
+
+  // Built-in starter layout. It is only the fallback before shared defaults
+  // exist and the base for partial defaults files; by itself it is not counted
+  // as saved shared defaults. Per-viewer settings are stored in local storage.
+  var STARTER_CCM_URL = 'https://simcoecurlingclub.ca/index.php?option=com_curling&view=tss&layout=screen&tmpl=component_only';
+  var STARTER_TRYO = { ad: true, msg: false, logos: false, theme: 'snow', pop: true, next: false, houses: false, place: 'top', hs: 50, letters: '0', sheets: null, times: true, timesSide: 'left', dark: true, adUrl: 'https://simcoecurlingclub.ca/index.php?option=com_content&view=article&id=448&tmpl=component', sidePos: 'left', sideW: 33, adFit: true, adZoom: 1.5 };
+  var TRYO = Object.assign({}, STARTER_TRYO);
+  var SAVED_TRYO = Object.assign({}, STARTER_TRYO);
+  var SAVED_CCM_URL = STARTER_CCM_URL;
   var PREVIEW_DIRTY = false;
+  var GLOBAL_CFG = null;
+  var HAS_GLOBAL_DEFAULTS = false;
+  var GLOBAL_SAVE_ENABLED = false;
+  var GLOBAL_CONFIG_KEY = '';
+  var LOCAL_CFG = null;
   if (TRYO.dark === true || TRYO.dark === '1' || TRYO.dark === 'true') document.body.classList.add('dark');
   if (TRYO.place === 'top') document.body.classList.add('tb');
   
@@ -433,7 +463,7 @@
     var own = (live && live.sheetHouses && i != null) ? live.sheetHouses[String(i + 1)] : null;
     var c12 = 'var(--ring12)', c4 = 'var(--ring4)', ci = 'var(--house-ice)';
     if (own && (own.ref || own.url)) return '<svg class="house ' + which + '" viewBox="' + vb + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-      '<image href="' + esc(own.url && /^\/static\//.test(own.url) ? own.url : own.ref) + '" x="2" y="2" width="96" height="96"/></svg>';   
+      '<image href="' + esc(own.url && /^\/?static\//.test(own.url) ? own.url : own.ref) + '" x="2" y="2" width="96" height="96"/></svg>';
     if (own) { c12 = esc(own.ring12); c4 = esc(own.ring4); ci = esc(own.ice); }
     return '<svg class="house ' + which + '" viewBox="' + vb + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
       '<circle cx="50" cy="50" r="48" fill="' + c12 + '"/>' +
@@ -979,7 +1009,14 @@ var popKey = '', popTimer = null;
   var _gear = document.getElementById('gearTop'); if (_gear) _gear.addEventListener('click', function(){ var t = document.getElementById('try'); if (t) { t.classList.toggle('hid'); if (!t.classList.contains('hid')) { var b = t.querySelector('.body'); if (b) b.scrollTop = 0; } } });
 
   
-  var TRY_HOUSES = { '1': { ring12: '#1f5fbf', ring4: '#c8102e', ice: '#ffffff' }, '2': { ring12: '#0b7a3b', ring4: '#e0a800', ice: '#ffffff' }, '3': { url: '/static/examples/houses/h2.png' }, '4': { url: '/static/examples/houses/h3.png' }, '5': { url: '/static/examples/houses/h4.png' }, '6': { url: '/static/examples/houses/h5.png' } };
+  var TRY_HOUSES = {
+    '1': { ring12: '#1f5fbf', ring4: '#c8102e', ice: '#ffffff' },
+    '2': { ring12: '#0b7a3b', ring4: '#e0a800', ice: '#ffffff' },
+    '3': { ring12: '#6a1b9a', ring4: '#f5a623', ice: '#ffffff' },
+    '4': { ring12: '#c8102e', ring4: '#14213d', ice: '#f7f3e8' },
+    '5': { ring12: '#0f766e', ring4: '#f97316', ice: '#ffffff' },
+    '6': { ring12: '#1e3a8a', ring4: '#eab308', ice: '#f4f5f7' }
+  };
   var TRY_THEMES = [['thanksgiving', 'Thanksgiving'], ['halloween', 'Halloween'], ['remembrance', 'Remembrance'], ['valentine', 'Valentine'], ['stpatricks', "St. Patrick's"], ['easter', 'Easter'], ['snow', 'Christmas']];
   var TRY_AD = { id: 'tryad', v: '1', ad: { layout: 'menu', colors: { c1: '#14213d', c2: '#e3b65b', c3: '#ffffff' }, kicker: 'From the club kitchen', title: "Tonight's Dinner Specials",
     items: [{ name: 'Fish & Chips', note: 'Beer-battered haddock, coleslaw', price: '$16' }, { name: "Curler's Chili", note: 'With a warm bun', price: '$12' }, { name: 'Club Burger', note: 'Fries or salad', price: '$15' }, { name: 'Soup of the Day', note: 'Ask at the bar', price: '$7' }],
@@ -1039,7 +1076,8 @@ var popKey = '', popTimer = null;
     var sw = function(k, title, txt){ return '<div class="row' + (TRYO[k] ? ' on' : '') + '" data-k="' + k + '" role="switch" tabindex="0" aria-checked="' + !!TRYO[k] + '"><div class="t"><b>' + title + '</b><span>' + txt + '</span></div><i class="sw"></i></div>'; };
     var p = document.createElement('div'); p.className = 'try'; p.id = 'try';
     p.innerHTML = '<h2><span><em>Customize</em></span><button class="x" type="button" id="tryHide">Hide ›</button></h2>' +
-      '<div class="sub">Toggle things to preview them on this screen. Nothing changes for other viewers until you click Save for everyone.<span class="turn">📱 Turn your phone sideways to see it like a TV.</span></div><div class="body">' +
+      '<div class="sub">Toggle things to preview them on this screen. Save my settings keeps them for this browser. Shared defaults are the starting layout for everyone.<span class="turn">📱 Turn your phone sideways to see it like a TV.</span></div><div class="body">' +
+      '<div class="setup off" id="cfgSetup"></div>' +
       sw('ad', 'Club communications beside the sheets', 'Club messages and announcements. Off: the sheets fill the screen.') +
       sw('adFit', 'Fit to panel', 'Scale the content to fit the panel. Off: use manual zoom below.') +
       '<div style="padding:8px 0"><input id="adUrl" placeholder="Image or web page URL for the side panel" style="width:100%;padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;margin:4px 0"></div>' +
@@ -1071,8 +1109,16 @@ var popKey = '', popTimer = null;
       sw('pop', 'Characters peeking out', 'Now and then, a holiday character peeks out from the edge.') +
       
       '</div><div class="foot cfg">' +
-      '<input id="cfgPass" type="password" autocomplete="off" placeholder="Admin password to save globally" aria-label="Admin password">' +
-      '<div class="cfgBtns"><button class="cfgSave" id="cfgSave" type="button">Save for everyone</button><button class="cfgDiscard" id="cfgDiscard" type="button">Discard</button></div>' +
+      '<div class="cfgBlock cfgUser">' +
+      '<div class="cfgBtns"><button class="cfgSave" id="cfgSaveLocal" type="button">Save my settings</button><button class="cfgDiscard" id="cfgDiscard" type="button">Discard</button></div>' +
+      '<button class="cfgLink off" id="cfgResetLocal" type="button">Reset to shared defaults</button>' +
+      '</div>' +
+      '<div class="cfgBlock cfgGlobal off" id="cfgGlobal">' +
+      '<div class="cfgHd">Shared defaults</div>' +
+      '<input id="cfgPass" type="password" autocomplete="off" placeholder="Admin password to save defaults" aria-label="Admin password">' +
+      '<div class="cfgBtns"><button class="cfgSave" id="cfgSave" type="button">Save as defaults</button></div>' +
+      '</div>' +
+      '<div class="cfgHint off" id="cfgHint">No shared defaults are saved yet. Edit <code>site-config.json</code> beside this page, set <code>HTML_DEFAULTS_TRYO</code> in the HTML, or configure the save endpoint or <code>SITE_DEFAULTS</code> on the server.</div>' +
       '<div class="cfgStatus" id="cfgStatus" role="status" aria-live="polite"></div>' +
       '</div>';
     p.classList.add('hid');
@@ -1122,25 +1168,83 @@ var popKey = '', popTimer = null;
     }
     function markDirty(){
       PREVIEW_DIRTY = true;
-      setCfgStatus('Preview only — not saved for other viewers yet.', '');
+      setCfgStatus('Preview only — save your settings or the shared defaults to keep this.', '');
     }
-    function normalizeGlobal(cfg){
-      var next = Object.assign({}, DEFAULT_TRYO);
-      var nextCcm = CCM_DEFAULT_URL;
+    function normalizeConfig(cfg){
+      var next = Object.assign({}, STARTER_TRYO);
+      var nextCcm = STARTER_CCM_URL;
       if (cfg && typeof cfg === 'object') {
-        Object.keys(DEFAULT_TRYO).forEach(function(k){
-          if (Object.prototype.hasOwnProperty.call(cfg, k)) next[k] = cfg[k];
+        var source = cfg;
+        var ccmSource = cfg.ccmUrl;
+        if (cfg.tryo && typeof cfg.tryo === 'object' && !Array.isArray(cfg.tryo)) {
+          source = cfg.tryo;
+          if (!(typeof ccmSource === 'string' && ccmSource.trim())) ccmSource = source.ccmUrl;
+        }
+        Object.keys(STARTER_TRYO).forEach(function(k){
+          if (Object.prototype.hasOwnProperty.call(source, k) && source[k] !== undefined) next[k] = source[k];
         });
-        if (typeof cfg.ccmUrl === 'string' && cfg.ccmUrl.trim()) nextCcm = cfg.ccmUrl.trim();
+        if (typeof ccmSource === 'string' && ccmSource.trim()) nextCcm = ccmSource.trim();
       }
       return { tryo: next, ccmUrl: nextCcm };
     }
+    function hasConfigValues(cfg){
+      if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return false;
+      if (cfg.tryo && typeof cfg.tryo === 'object' && !Array.isArray(cfg.tryo)) return hasConfigValues(cfg.tryo) || typeof cfg.ccmUrl === 'string';
+      return Object.keys(cfg).some(function(k){ return k === 'ccmUrl' || Object.prototype.hasOwnProperty.call(STARTER_TRYO, k); });
+    }
+    function storedConfig(cfg){
+      var n = normalizeConfig(cfg);
+      var out = Object.assign({}, n.tryo);
+      out.ccmUrl = n.ccmUrl;
+      return out;
+    }
     function configKey(cfg){
-      var n = normalizeGlobal(cfg);
+      var n = normalizeConfig(cfg);
       return JSON.stringify({ t: n.tryo, c: n.ccmUrl });
     }
+    function currentConfig(){
+      var active = Object.assign({}, TRYO);
+      active.ccmUrl = (ccmInput && ccmInput.value || '').trim() || SAVED_CCM_URL || STARTER_CCM_URL;
+      return normalizeConfig(active);
+    }
+    function baselineConfig(){
+      if (LOCAL_CFG) return LOCAL_CFG;
+      if (HAS_GLOBAL_DEFAULTS && GLOBAL_CFG) return GLOBAL_CFG;
+      return null;
+    }
+    function readLocalConfig(){
+      try {
+        var saved = JSON.parse(localStorage.getItem(LOCAL_CONFIG_KEY) || 'null');
+        if (saved && saved.config && hasConfigValues(saved.config)) return normalizeConfig(saved.config);
+      } catch (e) {}
+      return null;
+    }
+    function updateCfgUI(){
+      var setup = document.getElementById('cfgSetup');
+      if (setup) {
+        setup.classList.toggle('off', HAS_GLOBAL_DEFAULTS);
+        setup.textContent = GLOBAL_SAVE_ENABLED
+          ? 'No shared defaults are saved yet. Customize the display, then save these as the shared defaults below.'
+          : 'No shared defaults are saved yet. Customize the display for this browser, or set defaults in site-config.json or the server environment.';
+      }
+      var glob = document.getElementById('cfgGlobal');
+      if (glob) glob.classList.toggle('off', HAS_GLOBAL_DEFAULTS || !GLOBAL_SAVE_ENABLED);
+      var hint = document.getElementById('cfgHint');
+      if (hint) hint.classList.toggle('off', HAS_GLOBAL_DEFAULTS || GLOBAL_SAVE_ENABLED);
+      var reset = document.getElementById('cfgResetLocal');
+      if (reset) {
+        reset.classList.toggle('off', !LOCAL_CFG);
+        reset.textContent = HAS_GLOBAL_DEFAULTS ? 'Reset to shared defaults' : 'Reset to starter layout';
+      }
+    }
+    function openTry(){
+      if (!p) return;
+      var isHidden = p.classList.contains('hid');
+      p.classList.remove('hid');
+      if (isHidden) { var b = p.querySelector('.body'); if (b) b.scrollTop = 0; }
+    }
     function applyConfig(cfg){
-      var n = normalizeGlobal(cfg);
+      var n = normalizeConfig(cfg);
       var prevCcm = (ccmInput && ccmInput.value || '').trim();
       Object.keys(TRYO).forEach(function(k){ delete TRYO[k]; });
       Object.assign(TRYO, n.tryo);
@@ -1157,96 +1261,168 @@ var popKey = '', popTimer = null;
       else render();
       return prevCcm;
     }
-    function fetchGlobalConfig(){
-      if (!window.fetch) return Promise.resolve(null);
+    function fetchJson(url){
+      if (!url || !window.fetch) return Promise.resolve(null);
       var ctrl = null;
       try { ctrl = new AbortController(); } catch (e) {}
       var timer = setTimeout(function(){ try { if (ctrl) ctrl.abort(); } catch (e) {} }, 3000);
-      return fetch('/api/site-config?cb=' + Date.now(), {
+      var join = url.indexOf('?') < 0 ? '?' : '&';
+      return fetch(url + join + 'cb=' + Date.now(), {
         cache: 'no-store',
         credentials: 'same-origin',
         signal: ctrl ? ctrl.signal : undefined
       }).then(function(r){
+        clearTimeout(timer);
         return r.ok ? r.json() : null;
       }).then(function(data){
-        clearTimeout(timer);
         return (data && typeof data === 'object') ? data : null;
       }).catch(function(){
         clearTimeout(timer);
         return null;
       });
     }
-    function pollGlobalConfig(){
-      if (globalConfigBusy) return;
-      globalConfigBusy = true;
-      fetchGlobalConfig().then(function(data){
-        globalConfigBusy = false;
-        if (!data) return;
-        if (!data.config || PREVIEW_DIRTY) return;
-        var k = configKey(data.config);
-        if (k === APPLIED_CONFIG_KEY) return;
-        var prevCcm = (ccmInput && ccmInput.value || '').trim();
-        applyConfig(data.config);
-        APPLIED_CONFIG_KEY = k;
-        if (prevCcm && ccmInput && (ccmInput.value || '').trim() !== prevCcm) loadCcm(false);
+    function htmlDefaultsConfig(){
+      if (!HTML_DEFAULTS) return null;
+      var cfg = Object.assign({}, HTML_DEFAULTS_TRYO);
+      if (HTML_DEFAULTS_CCM_URL) cfg.ccmUrl = HTML_DEFAULTS_CCM_URL;
+      return cfg;
+    }
+    function fetchSharedConfig(){
+      return fetchJson(SITE_CONFIG_URL).then(function(apiData){
+        var saveEnabled = !!(apiData && apiData.saveEnabled === true);
+        var envLocked = !!(apiData && (apiData.source === 'env' || apiData.envDefaults === true));
+        if (apiData && hasConfigValues(apiData.config)) {
+          return { config: apiData.config, hasConfig: true, saveEnabled: saveEnabled && !envLocked, source: apiData.source || 'api' };
+        }
+        return fetchJson(SITE_CONFIG_STATIC_URL).then(function(staticData){
+          if (staticData && hasConfigValues(staticData.config)) {
+            return { config: staticData.config, hasConfig: true, saveEnabled: saveEnabled && !envLocked, source: 'static' };
+          }
+          var baked = htmlDefaultsConfig();
+          if (hasConfigValues(baked)) {
+            return { config: baked, hasConfig: true, saveEnabled: saveEnabled && !envLocked, source: 'html' };
+          }
+          return { config: null, hasConfig: false, saveEnabled: saveEnabled && !envLocked, source: 'none' };
+        });
       });
     }
-    function saveGlobal(){
+    function updateSharedState(shared){
+      GLOBAL_CFG = shared.hasConfig ? normalizeConfig(shared.config) : null;
+      HAS_GLOBAL_DEFAULTS = !!shared.hasConfig;
+      GLOBAL_SAVE_ENABLED = !!shared.saveEnabled;
+      GLOBAL_CONFIG_KEY = shared.hasConfig ? configKey(shared.config) : '';
+    }
+    function pollSharedConfig(){
+      if (globalConfigBusy) return Promise.resolve();
+      globalConfigBusy = true;
+      return fetchSharedConfig().then(function(shared){
+        globalConfigBusy = false;
+        updateSharedState(shared);
+        updateCfgUI();
+        if (!HAS_GLOBAL_DEFAULTS) {
+          if (!LOCAL_CFG && !PREVIEW_DIRTY) {
+            applyConfig(null);
+            APPLIED_CONFIG_KEY = configKey(null);
+          }
+          return;
+        }
+        if (LOCAL_CFG || PREVIEW_DIRTY) return;
+        if (GLOBAL_CONFIG_KEY === APPLIED_CONFIG_KEY) return;
+        var prevCcm = (ccmInput && ccmInput.value || '').trim();
+        applyConfig(GLOBAL_CFG);
+        APPLIED_CONFIG_KEY = GLOBAL_CONFIG_KEY;
+        if (prevCcm && SAVED_CCM_URL && SAVED_CCM_URL !== prevCcm) loadCcm(false);
+      });
+    }
+    function saveLocal(){
+      var cfg = currentConfig();
+      try {
+        localStorage.setItem(LOCAL_CONFIG_KEY, JSON.stringify({ config: storedConfig(cfg) }));
+      } catch (e) {
+        setCfgStatus('Could not save to this browser (storage unavailable).', 'err');
+        return;
+      }
+      LOCAL_CFG = cfg;
+      var prevCcm = applyConfig(LOCAL_CFG);
+      APPLIED_CONFIG_KEY = configKey(LOCAL_CFG);
+      updateCfgUI();
+      setCfgStatus('Saved for this browser. Other viewers keep using the shared defaults.', 'ok');
+      if (prevCcm && SAVED_CCM_URL && SAVED_CCM_URL !== prevCcm) loadCcm(false);
+    }
+    function resetLocal(){
+      try { localStorage.removeItem(LOCAL_CONFIG_KEY); } catch (e) {}
+      LOCAL_CFG = null;
+      var base = baselineConfig();
+      var prevCcm = applyConfig(base);
+      APPLIED_CONFIG_KEY = configKey(base);
+      updateCfgUI();
+      setCfgStatus(HAS_GLOBAL_DEFAULTS ? 'Reset to the shared defaults.' : 'Reset to the starter layout. No shared defaults are saved yet.', 'ok');
+      if (prevCcm && SAVED_CCM_URL && SAVED_CCM_URL !== prevCcm) loadCcm(false);
+    }
+    function saveDefaults(){
+      if (HAS_GLOBAL_DEFAULTS || !GLOBAL_SAVE_ENABLED) return;
       var saveBtn = document.getElementById('cfgSave');
       var passEl = document.getElementById('cfgPass');
       var password = passEl ? passEl.value : '';
       if (!password) {
-        setCfgStatus('Enter the admin password to save globally.', 'err');
+        setCfgStatus('Enter the admin password to save the shared defaults.', 'err');
         if (passEl) passEl.focus();
         return;
       }
-      var cfg = normalizeGlobal({ ccmUrl: (ccmInput && ccmInput.value || '').trim() });
-      Object.assign(cfg.tryo, TRYO);
-      cfg.tryo.ccmUrl = cfg.ccmUrl;
-      var prevSavedCcm = SAVED_CCM_URL;
+      if (!SITE_CONFIG_URL) {
+        setCfgStatus('No save endpoint configured. Edit site-config.json directly or set SITE_CONFIG_URL.', 'err');
+        return;
+      }
+      var payload = { config: storedConfig(currentConfig()) };
       if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
-      setCfgStatus('Saving for everyone…', '');
-      fetch('/api/site-config', {
+      setCfgStatus('Saving the shared defaults…', '');
+      fetch(SITE_CONFIG_URL, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'x-admin-password': password },
-        body: JSON.stringify({ config: cfg.tryo })
+        body: JSON.stringify(payload)
       }).then(function(res){
         return res.text().then(function(t){
           var data = null;
           try { data = t ? JSON.parse(t) : null; } catch (e) {}
-          if (!res.ok) throw new Error((data && data.error) || ('Save failed (' + res.status + ')'));
-          return data || {};
+          if (!res.ok) {
+            if (res.status === 404 || res.status === 405 || res.status === 501) {
+              throw new Error('No save endpoint at ' + SITE_CONFIG_URL + '. Edit site-config.json directly or configure SITE_CONFIG_URL.');
+            }
+            throw new Error((data && data.error) || ('Save failed (' + res.status + ')'));
+          }
+          if (!data || !data.ok || !data.config) {
+            throw new Error('Unexpected response from ' + SITE_CONFIG_URL + '. Check SITE_CONFIG_URL.');
+          }
+          return data;
         });
       }).then(function(data){
-        var savedCfg = (data && data.config) ? data.config : cfg.tryo;
-        applyConfig(savedCfg);
-        APPLIED_CONFIG_KEY = configKey(savedCfg);
+        GLOBAL_CFG = normalizeConfig(data.config);
+        HAS_GLOBAL_DEFAULTS = true;
+        GLOBAL_CONFIG_KEY = configKey(data.config);
+        LOCAL_CFG = null;
+        try { localStorage.removeItem(LOCAL_CONFIG_KEY); } catch (e) {}
+        var prevCcm = applyConfig(GLOBAL_CFG);
+        APPLIED_CONFIG_KEY = GLOBAL_CONFIG_KEY;
         if (passEl) passEl.value = '';
-        setCfgStatus('Saved for everyone.', 'ok');
-        if (SAVED_CCM_URL && SAVED_CCM_URL !== prevSavedCcm) loadCcm(false);
+        updateCfgUI();
+        setCfgStatus('Saved as the shared defaults.', 'ok');
+        if (prevCcm && SAVED_CCM_URL && SAVED_CCM_URL !== prevCcm) loadCcm(false);
       }).catch(function(err){
-        setCfgStatus((err && err.message) || 'Could not save global settings.', 'err');
+        var msg = (err && err.message) || 'Could not save the shared defaults.';
+        if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) msg = 'Could not reach ' + SITE_CONFIG_URL + '. Check SITE_CONFIG_URL and CORS.';
+        setCfgStatus(msg, 'err');
       }).then(function(){
-        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save for everyone'; }
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save as defaults'; }
       });
     }
     function discardPreview(){
-      var base = Object.assign({}, SAVED_TRYO);
-      base.ccmUrl = SAVED_CCM_URL;
+      var base = baselineConfig();
       var prevCcm = applyConfig(base);
       APPLIED_CONFIG_KEY = configKey(base);
-      setCfgStatus('Reverted to the saved global settings.', '');
-      if (SAVED_CCM_URL && SAVED_CCM_URL !== prevCcm) loadCcm(false);
-      fetchGlobalConfig().then(function(data){
-        if (!data || !data.config || PREVIEW_DIRTY) return;
-        var k = configKey(data.config);
-        if (k === APPLIED_CONFIG_KEY) return;
-        var prevCcm2 = applyConfig(data.config);
-        APPLIED_CONFIG_KEY = k;
-        setCfgStatus('Loaded the latest saved global settings.', '');
-        if (SAVED_CCM_URL && SAVED_CCM_URL !== prevCcm2) loadCcm(false);
-      });
+      updateCfgUI();
+      setCfgStatus(LOCAL_CFG ? 'Reverted to your saved settings.' : (HAS_GLOBAL_DEFAULTS ? 'Reverted to the shared defaults.' : 'Reverted to the starter layout.'), '');
+      if (prevCcm && SAVED_CCM_URL && SAVED_CCM_URL !== prevCcm) loadCcm(false);
     }
     p.addEventListener('click', function(e){ var b = e.target.closest('.chips button'); if (!b) return; var g = b.parentNode.dataset.grp; var nv = (g === 'hs' || g === 'sheets' || g === 'sideW') ? Number(b.dataset.v) : b.dataset.v; if (String(TRYO[g]) !== String(nv)) markDirty(); TRYO[g] = nv; document.getElementById('err').classList.add('hid'); paint(); redraw(); });
     p.addEventListener('click', function(e){ var r = e.target.closest('[data-k],[data-th]'); if (r) flip(r); });
@@ -1255,9 +1431,12 @@ var popKey = '', popTimer = null;
     $('tryHide').addEventListener('click', function(){ p.classList.add('hid'); });
     var cfgPassEl = document.getElementById('cfgPass');
     var cfgSaveEl = document.getElementById('cfgSave');
-    if (cfgSaveEl) cfgSaveEl.addEventListener('click', saveGlobal);
+    var cfgSaveLocalEl = document.getElementById('cfgSaveLocal');
+    if (cfgSaveLocalEl) cfgSaveLocalEl.addEventListener('click', saveLocal);
+    if (cfgSaveEl) cfgSaveEl.addEventListener('click', saveDefaults);
     if ($('cfgDiscard')) $('cfgDiscard').addEventListener('click', discardPreview);
-    if (cfgPassEl) cfgPassEl.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); saveGlobal(); } });
+    if ($('cfgResetLocal')) $('cfgResetLocal').addEventListener('click', resetLocal);
+    if (cfgPassEl) cfgPassEl.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); saveDefaults(); } });
     var tT = null, tShow = function(ms){ $('pvBtns').classList.add('on'); clearTimeout(tT); tT = setTimeout(function(){ $('pvBtns').classList.remove('on'); }, ms || 4000); };
     var tLabel = function(){ $('pvFull').textContent = document.fullscreenElement ? '✕' : '⛶'; };
     document.addEventListener('mousemove', function(){ tShow(3000); });
@@ -1608,8 +1787,6 @@ var popKey = '', popTimer = null;
     
     
     
-    var CCM_PROXY_URL = '/api/ccm-proxy?url=';
-
     function ccmSameOrigin(u){
       try { return new URL(u, location.href).origin === location.origin; }
       catch (e) { return false; }
@@ -1626,7 +1803,7 @@ var popKey = '', popTimer = null;
       
       var proxies = sameOrigin ? [] : (CCM_PROXY_URL ? [CCM_PROXY_URL] : []);
       if (!sameOrigin && !proxies.length) {
-        st('No CCM proxy configured. Set CCM_PROXY_URL to /api/ccm-proxy?url= or your own proxy.', false);
+        st('No CCM proxy configured. Set CCM_PROXY_URL to a compatible proxy URL.', false);
         return;
       }
 
@@ -1651,7 +1828,7 @@ var popKey = '', popTimer = null;
       function attempt(i){
         if (i >= proxies.length) {
           if (sameOrigin) directFetch();
-          else st('The CCM proxy did not return the schedule. Check /api/ccm-proxy, redeploy, or use “Choose saved page”.', false);
+          else st('The CCM proxy did not return the schedule. Check CCM_PROXY_URL or use “Choose saved page”.', false);
           return;
         }
         var u = proxies[i] + encodeURIComponent(url);
@@ -1678,7 +1855,7 @@ var popKey = '', popTimer = null;
 
     var ccmInput = document.getElementById('ccmUrl');
     if (ccmInput) {
-      ccmInput.value = SAVED_CCM_URL || CCM_DEFAULT_URL;
+      ccmInput.value = SAVED_CCM_URL || STARTER_CCM_URL;
       ccmInput.addEventListener('input', markDirty);
       ccmInput.addEventListener('keydown', function(e){
         if (e.key === 'Enter') {
@@ -1731,23 +1908,28 @@ var popKey = '', popTimer = null;
         if (inp && (inp.value || '').trim()) loadCcm(false);
       }, 5 * 60 * 1000);
     }
+    LOCAL_CFG = readLocalConfig();
     globalConfigBusy = true;
-    fetchGlobalConfig().then(function(data){
+    fetchSharedConfig().then(function(shared){
       globalConfigBusy = false;
-      if (data) {
-        if (data.saveEnabled === false && !PREVIEW_DIRTY) setCfgStatus('Global saving is not set up on the server yet. See README.', '');
-      }
-      if (data && data.config) {
-        applyConfig(data.config);
-        APPLIED_CONFIG_KEY = configKey(data.config);
+      LOCAL_CFG = LOCAL_CFG || readLocalConfig();
+      updateSharedState(shared);
+      var base = baselineConfig();
+      APPLIED_CONFIG_KEY = configKey(base);
+      if (!PREVIEW_DIRTY) applyConfig(base);
+      updateCfgUI();
+      if (!HAS_GLOBAL_DEFAULTS && !LOCAL_CFG) {
+        openTry();
+        setCfgStatus(GLOBAL_SAVE_ENABLED ? 'No shared defaults are saved yet. Customize, then save them as defaults.' : 'No shared defaults are saved yet. Edit site-config.json beside this page or set SITE_DEFAULTS to set them.', '');
+      } else if (LOCAL_CFG) {
+        setCfgStatus('Loaded your saved settings for this browser.', '');
       } else if (!PREVIEW_DIRTY) {
-        applyConfig(null);
-        APPLIED_CONFIG_KEY = configKey(null);
+        setCfgStatus('', '');
       }
       startSchedule();
     });
     if (window.__cfgTimer) clearInterval(window.__cfgTimer);
-    window.__cfgTimer = setInterval(pollGlobalConfig, 60 * 1000);
+    window.__cfgTimer = setInterval(pollSharedConfig, 60 * 1000);
   })();
   
   (function(){

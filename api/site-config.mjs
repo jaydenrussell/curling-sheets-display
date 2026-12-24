@@ -1,20 +1,28 @@
-// Vercel serverless function: /api/site-config
+// Portable Fetch API handler: /api/site-config
+// Can be called as a Vercel function or mounted by any serverless/Node adapter
+// that forwards a Request to default.fetch(request).
 //
 // GET  -> returns the saved global display configuration for every viewer.
 // POST -> saves a new global configuration. Requires the admin password in the
 //         x-admin-password header.
 //
-// Storage is selected from environment variables:
-//   - Vercel KV / Upstash Redis REST:
+// Optional storage is selected from environment variables:
+//   - Upstash Redis / Vercel KV REST:
 //       KV_REST_API_URL + KV_REST_API_TOKEN
 //       (or UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN)
 //   - GitHub repository file (for example site-config.json):
 //       GITHUB_TOKEN (+ optional GITHUB_REPO, GITHUB_BRANCH, GITHUB_CONFIG_PATH)
-//   - Local development file (never used on Vercel):
+//   - Server-local file (disabled on Vercel):
 //       SITE_CONFIG_LOCAL_FILE
 //
+// Shared defaults can also be locked from the environment with SITE_DEFAULTS
+// (a JSON object of display settings, or {"config": {...}}). When set, GET
+// returns those defaults and saving from the page is disabled.
+//
 // Saving also requires SITE_CONFIG_PASSWORD to be set. Without a storage backend
-// or password, GET still works (returns config: null) and POST is disabled.
+// or password, GET still works (returns config: null) and POST is disabled. On a
+// flat static host that has no server at all, edit site-config.json beside the
+// HTML instead; the page reads that file directly.
 
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -48,7 +56,7 @@ export default {
   async fetch(request) {
     try {
       if (request.method === 'OPTIONS') {
-        return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+        return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', ...corsHeaders() } });
       }
       if (request.method === 'GET') return await handleGet();
       if (request.method === 'POST') return await handlePost(request);
@@ -61,8 +69,12 @@ export default {
 };
 
 async function handleGet() {
+  const envDefaults = siteDefaultsFromEnv();
+  if (envDefaults) {
+    return json({ config: envDefaults, updatedAt: null, backend: null, configured: true, saveEnabled: false, source: 'env' }, 200);
+  }
   const backend = storageBackend();
-  const saveEnabled = Boolean(adminPassword());
+  const saveEnabled = Boolean(adminPassword() && backend);
   if (!backend) {
     return json({ config: null, updatedAt: null, backend: null, configured: false, saveEnabled: false }, 200);
   }
@@ -91,9 +103,12 @@ async function handleGet() {
 }
 
 async function handlePost(request) {
+  if (siteDefaultsFromEnv()) {
+    return json({ error: 'Defaults are set by the SITE_DEFAULTS environment variable. Remove it to save from the page.' }, 409);
+  }
   const password = adminPassword();
   if (!password) {
-    return json({ error: 'Saving is disabled. Set SITE_CONFIG_PASSWORD in the project environment and redeploy.' }, 503);
+    return json({ error: 'Saving is disabled. Set SITE_CONFIG_PASSWORD on the server and redeploy.' }, 503);
   }
 
   const client = clientKey(request);
@@ -110,7 +125,7 @@ async function handlePost(request) {
 
   const backend = storageBackend();
   if (!backend) {
-    return json({ error: 'No global storage configured. Connect Vercel KV/Upstash Redis or set GITHUB_TOKEN, then redeploy.' }, 503);
+    return json({ error: 'No global storage configured. Set GITHUB_TOKEN, KV_REST_API_URL/KV_REST_API_TOKEN, or SITE_CONFIG_LOCAL_FILE on the server.' }, 503);
   }
 
   const text = await request.text();
@@ -141,6 +156,27 @@ async function handlePost(request) {
 
 function adminPassword() {
   return String(process.env.SITE_CONFIG_PASSWORD || '').trim();
+}
+
+function siteDefaultsFromEnv() {
+  const raw = String(process.env.SITE_DEFAULTS || '').trim();
+  if (!raw) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    console.error('SITE_DEFAULTS is not valid JSON:', e && e.message);
+    return null;
+  }
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.config && typeof parsed.config === 'object') {
+    parsed = parsed.config;
+  }
+  const { config, errors } = sanitizeConfig(parsed);
+  if (errors.length) {
+    console.error('SITE_DEFAULTS is invalid:', errors.join('; '));
+    return null;
+  }
+  return Object.keys(config).length ? config : null;
 }
 
 function passwordMatches(given, expected) {
@@ -189,7 +225,7 @@ function storageBackend() {
   const kvToken = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
   if (kvUrl && kvToken) {
     return {
-      name: 'vercel-kv',
+      name: 'kv',
       get: () => kvGet(kvUrl, kvToken),
       set: (payload) => kvSet(kvUrl, kvToken, payload)
     };
@@ -457,12 +493,22 @@ function isAllowedUrl(value, opts) {
   return false;
 }
 
+function corsHeaders() {
+  return {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, x-admin-password',
+    'Access-Control-Max-Age': '600'
+  };
+}
+
 function json(obj, status, extraHeaders) {
   return new Response(JSON.stringify(obj), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      ...corsHeaders(),
       ...(extraHeaders || {})
     }
   });

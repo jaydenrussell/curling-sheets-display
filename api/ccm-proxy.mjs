@@ -1,12 +1,12 @@
-// Vercel serverless function: /api/ccm-proxy?url=<encoded page URL>
-// Framework-less Vercel function (api/ccm-proxy.mjs). It fetches the public CCM
-// page server-side and returns it with CORS permission. Keep the allowlist narrow
-// so this is not an open proxy/SSRF endpoint.
+// Portable Fetch API handler: /api/ccm-proxy?url=<encoded page URL>
+// It fetches the public CCM page server-side and returns it with CORS permission.
+// Use it from a Vercel function, a Node server adapter, or any runtime that calls
+// default.fetch(request). Keep the allowlist narrow so this is not an open
+// proxy/SSRF endpoint.
 //
-// If sheets-display.html is in this same Vercel project, set in that file:
-//   var CCM_PROXY_URL = '/api/ccm-proxy?url=';
-// If the display is on a different Vercel project/domain, use that deployment's
-// absolute URL instead; the function returns Access-Control-Allow-Origin: *.
+// In sheets-display.html, point CCM_PROXY_URL at a relative path when the HTML
+// and this handler share a host, or at the handler's absolute URL when they do
+// not. The handler returns Access-Control-Allow-Origin: *.
 
 const ALLOWED_HOSTS = new Set([
   'simcoecurlingclub.ca',

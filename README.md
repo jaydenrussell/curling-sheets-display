@@ -2,43 +2,75 @@
 
 A full-screen, mobile-friendly curling sheet display that pulls the Simcoe Curling Club schedule from its public page and shows the current and next draw, times, and the day's games.
 
-The page works around the fact that the club site does not send CORS headers by fetching the schedule through a same-origin or self-hosted proxy instead of the browser reading the club site directly.
+The display is a plain static HTML page with no build step or framework. It can be hosted on any static or flat website: GitHub Pages, Netlify, Cloudflare Pages, S3, nginx, cPanel, Vercel, or a plain folder behind any web server.
 
 ## Files
 
 | Path | Purpose |
 | --- | --- |
-| `sheets-display.html` | The display. Schedule parser, current/next draw, times column, caching, refresh, and paste/file fallback are inline. |
-| `static/` | Supporting CSS/JS and the club logo. |
-| `api/ccm-proxy.mjs` | Vercel serverless function that fetches the CCM page server-side and returns it with CORS permission. |
-| `worker/ccm-proxy.js` | Optional Cloudflare Worker equivalent, if you ever need another host. |
-| `test/vercel-proxy.test.mjs` | Local tests for the Vercel proxy behavior. |
+| `sheets-display.html` | The display. Schedule parser, current/next draw, times column, layout, settings, caching, and refresh are inline. |
+| `index.html` | Optional redirect to `sheets-display.html`. |
+| `static/` | Supporting CSS/JS, fonts, and brand assets used by the display. |
+| `site-config.json` | Optional shared settings file beside the page. Edit it directly on a flat static host. |
+| `api/ccm-proxy.mjs` | Optional Fetch API handler that fetches the public CCM page server-side with CORS. Works as a Vercel function or in any runtime that calls `default.fetch(request)`. |
+| `api/site-config.mjs` | Optional Fetch API handler for saving/reading shared defaults. Also works as a Vercel function or in any Fetch-compatible runtime. |
+| `worker/ccm-proxy.js` | Optional Cloudflare Worker version of the schedule proxy. |
+| `test/` | Local tests for the proxy and settings handlers. |
 
-## Quick start: Vercel
+## Hosting on any static or flat site
 
-1. Push this repository to GitHub.
-2. In Vercel, create a new project and import the repository.
-3. Use the repository root as the Vercel Root Directory. The `api/` folder must be directly under that root, alongside `sheets-display.html`.
-4. If Vercel asks for a framework preset, choose the plain/Other option or let it detect the static site plus `api/` function. There is no build step.
-5. Deploy.
-6. Open either `https://<your-project>.vercel.app/` or `https://<your-project>.vercel.app/sheets-display.html`. The root `index.html` redirects to the display.
-7. The display is already configured to call `/api/ccm-proxy?url=` and nothing else. If it is not, edit this line near the CCM code in `sheets-display.html`:
+Copy these files into any folder served over HTTP:
+
+- `sheets-display.html`
+- `static/`
+- `index.html` (optional)
+- `site-config.json` (optional; defaults are built into the HTML if it is missing)
+
+No build step is required. The deployment references are relative by default, so the display works at a domain root or in any subfolder.
+
+Two server-side capabilities are optional:
+
+1. **Schedule fetching:** The club site does not send CORS headers, so browsers cannot usually read it directly. Point `CCM_PROXY_URL` at a proxy you control (for example the included Cloudflare Worker or a serverless function). Without one, the page still loads and you can use **Choose saved page** or paste the schedule HTML.
+2. **Saving shared defaults:** On a flat static host with no server code, edit `site-config.json` beside the page (or the built-in defaults in `sheets-display.html`), or set `SITE_DEFAULTS` on any serverless host. To enable the one-time **Save as defaults** button in Customize, point `SITE_CONFIG_URL` at a compatible endpoint such as `api/site-config.mjs` on any host. Every visitor can still customize and save settings for their own browser without a server.
+
+### Deployment URLs
+
+These constants near the top of the main script in `sheets-display.html` control where the optional helpers live:
 
 ```js
-var CCM_PROXY_URL = '/api/ccm-proxy?url=';
+var CCM_PROXY_URL = 'api/ccm-proxy?url=';
+var SITE_CONFIG_URL = 'api/site-config';
+var SITE_CONFIG_STATIC_URL = 'site-config.json';
 ```
 
-That same-origin path means the browser request does not need CORS. If the display and the function end up on different domains, use the absolute Vercel URL instead:
+| Constant | Default | Notes |
+| --- | --- | --- |
+| `CCM_PROXY_URL` | `api/ccm-proxy?url=` | Relative to the page, so it resolves next to the HTML. Use an absolute URL if your proxy is on another host. Leave empty to skip proxying. |
+| `SITE_CONFIG_URL` | `api/site-config` | GET/POST endpoint for saved shared defaults. Use an absolute URL when the endpoint is on another host; CORS is allowed. |
+| `SITE_CONFIG_STATIC_URL` | `site-config.json` | Shared JSON file read when the save endpoint has no saved config or does not exist. |
+
+When the HTML and helper are on different domains, use absolute URLs, for example:
 
 ```js
-var CCM_PROXY_URL = 'https://<your-project>.vercel.app/api/ccm-proxy?url=';
+var CCM_PROXY_URL = 'https://<worker-name>.<subdomain>.workers.dev/?url=';
+var SITE_CONFIG_URL = 'https://<your-project>.vercel.app/api/site-config';
 ```
 
-The function also returns `Access-Control-Allow-Origin: *`, so a cross-origin setup still works.
+The schedule proxy and settings endpoints both return `Access-Control-Allow-Origin: *`, so cross-origin use works. Keep the HTML on HTTPS and the helper on HTTPS.
 
-### Test the function directly
+## Deploying on Vercel (or any Fetch API host)
 
-Open this in a browser, replacing the project hostname:
+The repository is ready to import into Vercel as-is:
+
+1. Push the repository to GitHub and import it in Vercel.
+2. Use the repository root as the Root Directory with no build command. `api/` and `sheets-display.html` must stay beside each other.
+3. Deploy. Open `https://<your-project>.vercel.app/` (redirects to `sheets-display.html`) or `https://<your-project>.vercel.app/sheets-display.html`.
+
+The default relative URLs above point at `api/ccm-proxy` and `api/site-config` on the same host. For another platform, mount or adapt the files in `api/` to your runtime's Fetch handler. They use only standard `Request`/`Response`/`fetch` APIs and `node:crypto`/`node:fs`.
+
+### Test the CCM proxy directly
+
+Open this in a browser, replacing the hostname if needed:
 
 ```text
 https://<your-project>.vercel.app/api/ccm-proxy?url=https%3A%2F%2Fsimcoecurlingclub.ca%2Findex.php%3Foption%3Dcom_curling%26view%3Dtss%26layout%3Dscreen%26tmpl%3Dcomponent_only
@@ -49,56 +81,55 @@ You should get the club page HTML. JSON errors mean:
 - `{"error":"Host not allowed"}` — the target is not in `ALLOWED_HOSTS`.
 - `{"error":"Missing url"}` / `Invalid url` — the URL or encoding is wrong.
 - `{"error":"Upstream fetch failed"}` — the upstream fetch failed.
-- `404` — wrong path, wrong Vercel root, or the function was not deployed.
+- `404` — wrong path or the handler was not deployed.
 - `405` — wrong HTTP method.
 
-In the display, open DevTools → Network and confirm the first schedule request is `/api/ccm-proxy?url=...` and returns HTML. The display should load four games and the times column. Hard-reload or clear the page cache if it still shows an old schedule; the page caches today's schedule for up to five minutes.
+In DevTools → Network, confirm the schedule request goes to your `CCM_PROXY_URL` and returns HTML. Hard-reload or clear the page cache if an old schedule is shown; today's schedule is cached for up to five minutes.
 
-## Cloudflare Worker alternative
+## Global defaults vs. personal settings
 
-The `worker/ccm-proxy.js` file is included as an alternative if you ever host outside Vercel.
+Shared defaults are the starting layout for every viewer. Each visitor can also personalize the display for their own browser without changing what anyone else sees:
 
-1. Deploy it as a Cloudflare Worker.
-2. Set `CCM_PROXY_URL` in `sheets-display.html` to the worker URL, including the query marker:
+- **Global/shared defaults** come from the save endpoint (`SITE_CONFIG_URL`), `site-config.json` beside the page, `SITE_DEFAULTS` on the server, or `HTML_DEFAULTS_TRYO` / `HTML_DEFAULTS_CCM_URL` baked into `sheets-display.html`.
+- **Personal settings** are previewed in **⚙ Customize** and saved per browser with **Save my settings** (stored in `localStorage`). They override the shared defaults only on that browser. **Discard** reverts unsaved previews, and **Reset to shared defaults** clears the browser's saved settings.
+- With no saved personal settings, a browser always shows only the shared defaults (or the built-in starter layout while no shared defaults exist).
 
-```js
-var CCM_PROXY_URL = 'https://<worker-name>.<subdomain>.workers.dev/?url=';
+Shared defaults are resolved in this order:
+
+1. `SITE_DEFAULTS` environment variable on the settings endpoint (locked; saving from the page is disabled while it is set).
+2. Configuration saved through `SITE_CONFIG_URL`.
+3. `site-config.json` beside `sheets-display.html`.
+4. `HTML_DEFAULTS_TRYO` / `HTML_DEFAULTS_CCM_URL` in `sheets-display.html`.
+5. The built-in starter layout (`STARTER_TRYO` / `STARTER_CCM_URL`).
+
+### First run (no shared defaults yet)
+
+If none of the sources above provides shared defaults, the first visit opens **Customize** with a prompt to set them up:
+
+- When the save endpoint is available, the visitor can customize the layout and use **Save as defaults** with the admin password. Once saved, the defaults exist everywhere and the **Save as defaults** control is hidden on later loads.
+- If saving is not available (a flat static host with no endpoint), Customize explains how to set defaults by editing `site-config.json`, the HTML variables, or the server environment. Personal **Save my settings** still works in that browser.
+
+The endpoint is polled about once a minute. New shared defaults apply to open displays that have no personal saved settings and no unsaved preview in progress; unsaved previews are never overwritten.
+
+The checked-in `site-config.json` contains the default values so a flat static host has one file to edit. It uses this shape:
+
+```json
+{
+  "config": {
+    "dark": true,
+    "theme": "snow"
+  }
+}
 ```
 
-The Worker allowlists `simcoecurlingclub.ca` and `www.simcoecurlingclub.ca` and is not an open proxy.
-
-## Same-origin custom proxy
-
-If you run a small server or serverless platform yourself, you can implement the same `/proxy?url=...` endpoint and set:
-
-```js
-var CCM_PROXY_URL = '/proxy?url=';
-```
-
-Then the browser request is same-origin and CORS does not apply. Keep an allowlist on the server so it is not an open proxy.
-
-## Running locally
-
-Serve the folder over HTTP rather than opening `sheets-display.html` as a `file://` URL:
-
-```powershell
-npx serve .
-```
-
-Then open `http://localhost:3000/sheets-display.html`. The display uses only the configured proxy and does not fall back to public CORS proxies. If the proxy is not running, use “Choose saved page” or paste the HTML, or deploy the Vercel function/another proxy you control.
-
-## Global settings
-
-Every viewer sees the same settings. Changing a toggle or field in **⚙ Customize** only previews it on that screen. Nothing changes for anyone else until an admin enters the password and clicks **Save for everyone**. Other open displays pick up saved changes within about a minute, and reloads always use the saved global settings.
-
-The server defaults live near the top of `sheets-display.html` (`DEFAULT_TRYO` and `CCM_DEFAULT_URL`). These are used until a global configuration is saved, or whenever the storage endpoint is unavailable.
+Any omitted keys fall back to the built-in defaults. A partial file is fine.
 
 | Setting | Key | Default | What it controls |
 | --- | --- | --- | --- |
 | Dark mode | `dark` | `true` | Dark screen for signage / mobile. |
 | Holiday theme | `theme` | `"snow"` | Seasonal theme (`snow`, `thanksgiving`, `halloween`, `remembrance`, `valentine`, `stpatricks`, `easter`, or empty). |
-| Club communications | `ad` | `true` | Show the side communications panel beside the sheets. |
-| Communications URL | `adUrl` | Simcoe club article URL | Page or image shown in the side panel. |
+| Club communications | `ad` | `true` | Show the club communications panel beside the sheets. |
+| Communications URL | `adUrl` | Simcoe club article URL | Page or image shown in the communications panel. |
 | Communications side | `sidePos` | `"left"` | `left` or `right`. |
 | Communications width | `sideW` | `33` | Percent of screen width (`25`, `33`, or `50` from the UI). |
 | Fit to panel | `adFit` | `true` | Fit the side content to the panel instead of cropping. |
@@ -114,28 +145,45 @@ The server defaults live near the top of `sheets-display.html` (`DEFAULT_TRYO` a
 | Characters | `pop` | `true` | Seasonal characters peeking out. |
 | Ticker | `msg` | `false` | Scrolling safety ticker. |
 | Next-draw preview | `next` | `false` | Preview mode toggle for the next draw. |
-| CCM screen URL | `ccmUrl` | Simcoe `component_only` screen URL | Schedule source loaded through `/api/ccm-proxy`. |
+| CCM screen URL | `ccmUrl` | Simcoe `component_only` screen URL | Schedule source loaded through `CCM_PROXY_URL`. |
 
-### Enable saving (one-time Vercel setup)
+### Flat static host: edit `site-config.json`
 
-Saving uses `api/site-config.mjs`. No database is required. The admin password is only an environment variable (`SITE_CONFIG_PASSWORD`); shared storage is needed only so the saved settings JSON is the same for every viewer. Pick one backend:
+1. Open `site-config.json` beside `sheets-display.html`.
+2. Change the values inside `"config"`.
+3. Upload/commit the file. Every viewer without personal saved settings gets the new values on reload (or within about a minute if already open).
 
-**Simplest — GitHub repository file (no database, commits `site-config.json`):**
+Customize previews changes on the current screen, **Save my settings** keeps them for that browser, **Discard** reverts the preview, and **Reset to shared defaults** removes the browser's personal copy. Saving shared defaults from the page requires a save endpoint; on a purely static site the page stays read-only for shared defaults.
 
-1. Create a fine-grained GitHub token with **Contents: Read and write** access to this repository.
-2. Add Vercel environment variables:
-   - `SITE_CONFIG_PASSWORD` — admin password (not stored in the repo or database).
-   - `GITHUB_TOKEN` — the fine-grained token.
-   - Optional: `GITHUB_REPO` (default `jaydenrussell/curling-sheets-display`), `GITHUB_BRANCH` (default `main`), `GITHUB_CONFIG_PATH` (default `site-config.json`).
-3. Redeploy. Each save commits the JSON config to the repo and triggers a Vercel deploy; reads use the GitHub API so viewers see the new config right away.
+### Enable Save as defaults (optional server endpoint)
 
-**Optional — Vercel KV / Upstash Redis (use this only if you'd rather store settings in a hosted key-value store instead of GitHub):**
+`api/site-config.mjs` handles GET and POST for shared defaults. It needs two environment variables on its host:
 
-1. In the Vercel project, open **Storage** and create/connect an Upstash Redis (KV) database to the project.
-2. Add an environment variable `SITE_CONFIG_PASSWORD` with a password only admins know.
-3. Redeploy. The endpoint uses `KV_REST_API_URL` + `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`) automatically.
+- `SITE_CONFIG_PASSWORD` — the admin password typed into Customize. It is never stored in the repository or returned by the API.
+- One shared storage backend:
+  - `GITHUB_TOKEN` — simplest option; a fine-grained GitHub token with **Contents: Read and write** access to the repository. Optional: `GITHUB_REPO` (default `jaydenrussell/curling-sheets-display`), `GITHUB_BRANCH` (default `main`), `GITHUB_CONFIG_PATH` (default `site-config.json`). Saving commits the JSON file to the repo.
+  - Upstash Redis / Vercel KV REST — set `KV_REST_API_URL` + `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`). Saving writes the JSON payload to the configured key.
+  - `SITE_CONFIG_LOCAL_FILE` — a writable server file for local testing; disabled when `VERCEL` is set.
 
-For local testing, set `SITE_CONFIG_PASSWORD` and `SITE_CONFIG_LOCAL_FILE=.data/site-config.json` (not used on Vercel). Without a password/backend configured, Customize still previews locally, but Save reports that global saving is not set up.
+Optionally set `SITE_DEFAULTS` to a JSON object of shared defaults (for example `{"dark":true,"theme":"snow"}` or `{"config":{...}}`) to lock defaults from the environment. While set, the endpoint returns those defaults and page saving is disabled. `SITE_CONFIG_KEY` overrides the storage key for local tests.
+
+Without a password or backend configured, GET still works, personal customization/saving still works in each browser, and the first-run prompt reports how to set shared defaults.
+
+API contract for another backend:
+
+- `GET <SITE_CONFIG_URL>` → `{ "config": { ... } | null, "saveEnabled": true|false, "source": "env"|... }`.
+- `POST <SITE_CONFIG_URL>` with `Content-Type: application/json`, `x-admin-password: <password>`, and body `{ "config": { ... } }` → `{ "ok": true, "config": { ... } }`.
+- `OPTIONS` returns CORS preflight headers (`Access-Control-Allow-Origin: *`). Errors return `{ "error": "..." }` with a non-2xx status. Config is validated on the server.
+
+## Running locally
+
+Serve the folder over HTTP rather than opening `sheets-display.html` as a `file://` URL:
+
+```powershell
+npx serve .
+```
+
+Then open `http://localhost:3000/sheets-display.html`. This is a flat static setup: `site-config.json` is read, `api/` handlers are not running, personal **Save my settings** works in the browser, and shared **Save as defaults** is unavailable. Use “Choose saved page” or paste the HTML if no proxy is running, or run the handlers through a Fetch-capable dev server/adapter and set the constants to their URLs.
 
 ## Tests
 
@@ -145,14 +193,13 @@ From this directory:
 node --test test/
 ```
 
-The proxy tests mock the upstream fetch and cover the allowed host, blocked host, preflight, missing URL, non-GET request, HTTPS-only enforcement, and upstream failure. `test/site-config.test.mjs` covers global config save/load, password and rate-limit checks, validation, and disabled-saving behavior.
+`test/ccm-proxy.test.mjs` covers the allowed host, blocked host, preflight, missing URL, non-GET request, HTTPS enforcement, and upstream failure. `test/site-config.test.mjs` covers shared defaults save/load, password checks, rate limiting, validation, CORS, `SITE_DEFAULTS`, disabled saving, and the KV and GitHub storage backends.
 
 ## Notes
 
 - The schedule page is public. The proxy does not forward cookies.
 - The display does not use public CORS proxies or analytics/tracking scripts. It calls only the configured `CCM_PROXY_URL`.
-- Display settings are global: admins configure them in Customize and click **Save for everyone**; the settings are stored through `/api/site-config` and fetched by every device. Toggles that are not saved are only a temporary on-screen preview. `DEFAULT_TRYO` and `CCM_DEFAULT_URL` in `sheets-display.html` remain the fallback defaults.
-- The proxy allowlist is intentionally narrow. If you point it at another club, add that host to `ALLOWED_HOSTS` in `api/ccm-proxy.mjs` or `worker/ccm-proxy.js`.
-- This repository contains no secrets. Keep `esphome/secrets.yaml` and similar local secret files out of any repo that contains them.
-- Check your Vercel plan for commercial-use terms if this is a commercial deployment. Hobby is intended for non-commercial/personal use.
-- The page refreshes every five minutes and caches today's schedule locally.
+- The proxy allowlist is intentionally narrow. To use another club, add its host to `ALLOWED_HOSTS` in `api/ccm-proxy.mjs` or `worker/ccm-proxy.js`.
+- `STARTER_TRYO` and `STARTER_CCM_URL` in `sheets-display.html` are the built-in starter layout. `HTML_DEFAULTS_TRYO` / `HTML_DEFAULTS_CCM_URL` are unset (`null` / `""`) by default; fill them in to bake shared defaults into the HTML.
+- Never commit real admin passwords or tokens. Environment variables belong in your host's settings, not in this repository.
+- Check your hosting plan's terms, including Vercel plan limits, if this is a commercial deployment.

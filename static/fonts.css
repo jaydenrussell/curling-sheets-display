@@ -1,5 +1,4 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Not found · Curling Sheets</title>
-<style>body{font-family:'Open Sans',Segoe UI,Arial,sans-serif;background:#1e2a38;color:#f0f4f8;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}h1{font-size:28px;margin-bottom:10px}p{color:rgba(240,244,248,0.6)}a{color:#f5a623}</style><link rel="icon" href="/static/brand/stone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/brand/stone-180.png">
-</head>
-<body><div><h1>No page here</h1><p>Check the address — it looks like <b>curling sheets display</b>.<br><a href="/">home</a></p></div></body></html>
+/* Local font override hook.
+   The display loads Montserrat, Open Sans and Lora from Google Fonts in
+   sheets-display.html. A static deployment can keep this file as-is or add
+   local @font-face rules here without touching the HTML. */

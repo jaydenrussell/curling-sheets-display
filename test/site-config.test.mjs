@@ -9,6 +9,7 @@ const ENV_KEYS = [
   'SITE_CONFIG_PASSWORD',
   'SITE_CONFIG_LOCAL_FILE',
   'SITE_CONFIG_KEY',
+  'SITE_DEFAULTS',
   'KV_REST_API_URL',
   'KV_REST_API_TOKEN',
   'UPSTASH_REDIS_REST_URL',
@@ -84,6 +85,17 @@ const VALID = {
   ccmUrl: 'https://simcoecurlingclub.ca/index.php?option=com_curling&view=tss&layout=screen&tmpl=component_only'
 };
 
+test('allows cross-origin reads and preflight for saves', async () => {
+  const read = await get();
+  assert.equal(read.res.headers.get('access-control-allow-origin'), '*');
+
+  const preflight = await handler.fetch(new Request('https://example.com/api/site-config', { method: 'OPTIONS' }));
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
+  assert.match(preflight.headers.get('access-control-allow-methods'), /POST/);
+  assert.match(preflight.headers.get('access-control-allow-headers'), /x-admin-password/i);
+});
+
 test('GET returns no config before anything is saved', async () => {
   const { res, body } = await get();
   assert.equal(res.status, 200);
@@ -142,6 +154,21 @@ test('POST is disabled when no storage backend is configured', async () => {
   const read = await get();
   assert.equal(read.body.configured, false);
   assert.equal(read.body.config, null);
+  assert.equal(read.body.saveEnabled, false);
+});
+
+test('SITE_DEFAULTS environment variable sets shared defaults and disables saving', async () => {
+  process.env.SITE_DEFAULTS = JSON.stringify({ dark: false, sideW: 25, ccmUrl: VALID.ccmUrl });
+  const read = await get();
+  assert.equal(read.res.status, 200);
+  assert.equal(read.body.source, 'env');
+  assert.equal(read.body.config.dark, false);
+  assert.equal(read.body.config.sideW, 25);
+  assert.equal(read.body.saveEnabled, false);
+
+  const saved = await post(VALID);
+  assert.equal(saved.res.status, 409);
+  assert.match(saved.body.error, /SITE_DEFAULTS/);
 });
 
 test('rejects invalid settings and unsafe URLs', async () => {
@@ -204,11 +231,11 @@ test('stores and reads through the Upstash/Vercel KV REST API', async () => {
   try {
     const before = await get();
     assert.equal(before.body.config, null);
-    assert.equal(before.body.backend, 'vercel-kv');
+    assert.equal(before.body.backend, 'kv');
 
     const saved = await post({ ...VALID, dark: false });
     assert.equal(saved.res.status, 200);
-    assert.equal(saved.body.backend, 'vercel-kv');
+    assert.equal(saved.body.backend, 'kv');
     assert.match(calls.at(-1).url, /^https:\/\/kv\.example\.test\/set\/curling-sheets-display%3Asite-config$/);
     assert.equal(calls.at(-1).method, 'POST');
     assert.equal(calls.at(-1).auth, 'Bearer kv-token');
