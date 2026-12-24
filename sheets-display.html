@@ -1439,7 +1439,32 @@ var popKey = '', popTimer = null;
       var games = ccmParseGames(html);
       if (!games || !games.length) {
         var _noGames = /no upcoming games to display/i.test(String(html || ''));
-        if (_noGames) { raw = null; live = null; try { localStorage.removeItem('ccmCache'); } catch (e) {} render(); }
+        if (_noGames) {
+          var _prevClubLogo = (live && live.clubLogo) || null;
+          var _prevSheetHouses = (live && live.sheetHouses) || (TRYO.houses ? TRY_HOUSES : {});
+          var _minimalRaw = {
+            source: 'ccm',
+            house: (live && live.house) || { ring12: '#1f5fbf', ring4: '#c8102e', ice: '#ffffff' },
+            serverTime: new Date().toISOString(),
+            sheetLabels: [],
+            paused: false,
+            look: { clockPlace: TRYO.place, houseShow: TRYO.hs, showTeams: true, showDrawName: true, showSheetLogos: false },
+            side: { mode: 'off', position: 'right', widthPct: 0, seconds: 10, slides: [] },
+            show: { sheets: true, deck: false },
+            ticker: { enabled: false, text: '', color: '#ffffff', bg: '#1e2a38', size: 'medium' },
+            theme: '',
+            pop: { on: false },
+            sheetLogos: {},
+            sheetHouses: _prevSheetHouses,
+            clubLogo: _prevClubLogo,
+            ccmBlocks: [],
+            ccmCurIdx: 0
+          };
+          live = tryView(_minimalRaw);
+          raw = null;
+          try { localStorage.removeItem('ccmCache'); } catch (e) {}
+          render();
+        }
         if (!silent) setStatus(_noGames ? 'No games to display today.' : 'no games found on that page — check the URL, or use “Choose saved page”', false);
         return 0;
       }
