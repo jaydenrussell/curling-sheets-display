@@ -3,8 +3,10 @@
 // that forwards a Request to default.fetch(request).
 //
 // GET  -> returns the saved global display configuration for every viewer.
-// POST -> saves a new global configuration. Requires the admin password in the
-//         x-admin-password header.
+//        This handler is read-only: shared defaults are set by editing
+//        site-config.json, the SITE_DEFAULTS environment variable, or the
+//        HTML_DEFAULTS_TRYO / HTML_DEFAULTS_CCM_URL constants in sheets-display.html.
+//        (No password or save endpoint is required or supported.)
 //
 // Optional storage is selected from environment variables:
 //   - Upstash Redis / Vercel KV REST:
@@ -17,22 +19,14 @@
 //
 // Shared defaults can also be locked from the environment with SITE_DEFAULTS
 // (a JSON object of display settings, or {"config": {...}}). When set, GET
-// returns those defaults and saving from the page is disabled.
+// returns those defaults.
 //
-// Saving also requires SITE_CONFIG_PASSWORD to be set. Without a storage backend
-// or password, GET still works (returns config: null) and POST is disabled. On a
-// flat static host that has no server at all, edit site-config.json beside the
-// HTML instead; the page reads that file directly.
+// On a flat static host that has no server at all, edit site-config.json beside
+// the HTML instead; the page reads that file directly.
 
-import { createHash, timingSafeEqual } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { readFile } from 'node:fs/promises';
 
 const CONFIG_KEY = process.env.SITE_CONFIG_KEY || 'curling-sheets-display:site-config';
-const MAX_BODY_BYTES = 32768;
-const FAIL_WINDOW_MS = 60_000;
-const MAX_FAILS_PER_WINDOW = 12;
-const failures = new Map();
 
 const BOOL_KEYS = new Set(['ad', 'adFit', 'dark', 'houses', 'logos', 'msg', 'next', 'pop', 'times']);
 const CHOICE_KEYS = {
@@ -59,8 +53,7 @@ export default {
         return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', ...corsHeaders() } });
       }
       if (request.method === 'GET') return await handleGet();
-      if (request.method === 'POST') return await handlePost(request);
-      return json({ error: 'Method not allowed' }, 405, { Allow: 'GET, POST, OPTIONS' });
+      return json({ error: 'Method not allowed' }, 405, { Allow: 'GET, OPTIONS' });
     } catch (e) {
       console.error('site-config error:', e && e.message);
       return json({ error: 'Global settings storage error', detail: e && e.message }, 502);
@@ -71,12 +64,11 @@ export default {
 async function handleGet() {
   const envDefaults = siteDefaultsFromEnv();
   if (envDefaults) {
-    return json({ config: envDefaults, updatedAt: null, backend: null, configured: true, saveEnabled: false, source: 'env' }, 200);
+    return json({ config: envDefaults, updatedAt: null, backend: null, configured: true, source: 'env' }, 200);
   }
   const backend = storageBackend();
-  const saveEnabled = Boolean(adminPassword() && backend);
   if (!backend) {
-    return json({ config: null, updatedAt: null, backend: null, configured: false, saveEnabled: false }, 200);
+    return json({ config: null, updatedAt: null, backend: null, configured: false }, 200);
   }
 
   let payload;
@@ -88,7 +80,7 @@ async function handleGet() {
   }
 
   if (!payload) {
-    return json({ config: null, updatedAt: null, backend: backend.name, configured: true, saveEnabled }, 200);
+    return json({ config: null, updatedAt: null, backend: backend.name, configured: true }, 200);
   }
 
   const clean = sanitizeConfig(payload.config);
@@ -97,65 +89,8 @@ async function handleGet() {
     config,
     updatedAt: payload.updatedAt || null,
     backend: backend.name,
-    configured: true,
-    saveEnabled
+    configured: true
   }, 200);
-}
-
-async function handlePost(request) {
-  if (siteDefaultsFromEnv()) {
-    return json({ error: 'Defaults are set by the SITE_DEFAULTS environment variable. Remove it to save from the page.' }, 409);
-  }
-  const password = adminPassword();
-  if (!password) {
-    return json({ error: 'Saving is disabled. Set SITE_CONFIG_PASSWORD on the server and redeploy.' }, 503);
-  }
-
-  const client = clientKey(request);
-  if (isRateLimited(client)) {
-    return json({ error: 'Too many attempts. Try again in a minute.' }, 429, { 'Retry-After': '60' });
-  }
-
-  const given = request.headers.get('x-admin-password') || '';
-  if (!passwordMatches(given, password)) {
-    recordFailure(client);
-    return json({ error: 'Incorrect admin password.' }, 401);
-  }
-  clearFailures(client);
-
-  const backend = storageBackend();
-  if (!backend) {
-    return json({ error: 'No global storage configured. Set GITHUB_TOKEN, KV_REST_API_URL/KV_REST_API_TOKEN, or SITE_CONFIG_LOCAL_FILE on the server.' }, 503);
-  }
-
-  const text = await request.text();
-  if (Buffer.byteLength(text, 'utf8') > MAX_BODY_BYTES) {
-    return json({ error: 'Request too large' }, 413);
-  }
-
-  let body;
-  try {
-    body = JSON.parse(text);
-  } catch (e) {
-    return json({ error: 'Invalid JSON' }, 400);
-  }
-
-  const { config, errors } = sanitizeConfig(body && body.config);
-  if (errors.length) return json({ error: errors.join('; ') }, 400);
-
-  const payload = { config, updatedAt: new Date().toISOString() };
-  try {
-    await backend.set(payload);
-  } catch (e) {
-    console.error('site-config write error:', e && e.message);
-    return json({ error: 'Could not save global settings', detail: e && e.message }, 502);
-  }
-
-  return json({ ok: true, config, updatedAt: payload.updatedAt, backend: backend.name }, 200);
-}
-
-function adminPassword() {
-  return String(process.env.SITE_CONFIG_PASSWORD || '').trim();
 }
 
 function siteDefaultsFromEnv() {
@@ -179,46 +114,6 @@ function siteDefaultsFromEnv() {
   return Object.keys(config).length ? config : null;
 }
 
-function passwordMatches(given, expected) {
-  const a = createHash('sha256').update(String(given || '')).digest();
-  const b = createHash('sha256').update(expected).digest();
-  return timingSafeEqual(a, b);
-}
-
-function clientKey(request) {
-  const fwd = request.headers.get('x-forwarded-for') || '';
-  const ip = fwd.split(',')[0].trim() || (request.headers.get('x-real-ip') || 'local').trim();
-  return ip || 'local';
-}
-
-function isRateLimited(key) {
-  const entry = failures.get(key);
-  if (!entry) return false;
-  if (Date.now() - entry.start > FAIL_WINDOW_MS) {
-    failures.delete(key);
-    return false;
-  }
-  return entry.count >= MAX_FAILS_PER_WINDOW;
-}
-
-function recordFailure(key) {
-  const now = Date.now();
-  const entry = failures.get(key);
-  if (!entry || now - entry.start > FAIL_WINDOW_MS) {
-    failures.set(key, { start: now, count: 1 });
-  } else {
-    entry.count++;
-  }
-  if (failures.size > 500) {
-    for (const [k, v] of failures) {
-      if (now - v.start > FAIL_WINDOW_MS) failures.delete(k);
-    }
-  }
-}
-
-function clearFailures(key) {
-  failures.delete(key);
-}
 
 function storageBackend() {
   const kvUrl = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').trim();
@@ -226,8 +121,7 @@ function storageBackend() {
   if (kvUrl && kvToken) {
     return {
       name: 'kv',
-      get: () => kvGet(kvUrl, kvToken),
-      set: (payload) => kvSet(kvUrl, kvToken, payload)
+      get: () => kvGet(kvUrl, kvToken)
     };
   }
 
@@ -241,8 +135,7 @@ function storageBackend() {
     };
     return {
       name: 'github',
-      get: () => ghGet(cfg),
-      set: (payload) => ghSet(cfg, payload)
+      get: () => ghGet(cfg)
     };
   }
 
@@ -250,8 +143,7 @@ function storageBackend() {
   if (localFile && !process.env.VERCEL) {
     return {
       name: 'local-file',
-      get: () => localGet(localFile),
-      set: (payload) => localSet(localFile, payload)
+      get: () => localGet(localFile)
     };
   }
 
@@ -272,20 +164,6 @@ async function kvGet(baseUrl, token) {
   return parseStored(data.result);
 }
 
-async function kvSet(baseUrl, token, payload) {
-  const url = baseUrl.replace(/\/+$/, '') + '/set/' + encodeURIComponent(CONFIG_KEY);
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: 'Bearer ' + token,
-      'Content-Type': 'text/plain'
-    },
-    body: JSON.stringify(payload)
-  });
-  if (!res.ok) throw new Error('KV HTTP ' + res.status);
-  const data = await res.json().catch(() => null);
-  if (data && data.error) throw new Error('KV: ' + data.error);
-}
 
 function ghHeaders(token) {
   return {
@@ -310,38 +188,6 @@ async function ghGet(cfg) {
   return parseStored(text);
 }
 
-async function ghSet(cfg, payload) {
-  const url = ghContentsUrl(cfg);
-  let sha = null;
-  const current = await fetch(url, { headers: ghHeaders(cfg.token), cache: 'no-store' });
-  if (current.ok) {
-    const meta = await current.json();
-    sha = meta.sha || null;
-  } else if (current.status !== 404) {
-    throw new Error('GitHub read failed HTTP ' + current.status);
-  }
-
-  const body = {
-    message: 'Update global display settings',
-    content: Buffer.from(JSON.stringify(payload, null, 2) + '\n', 'utf8').toString('base64'),
-    branch: cfg.branch
-  };
-  if (sha) body.sha = sha;
-
-  const res = await fetch(`https://api.github.com/repos/${cfg.repo}/contents/${cfg.path.split('/').filter(Boolean).map(encodeURIComponent).join('/')}`, {
-    method: 'PUT',
-    headers: { ...ghHeaders(cfg.token), 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-  if (!res.ok) {
-    let detail = '';
-    try {
-      const data = await res.json();
-      if (data && data.message) detail = ': ' + data.message;
-    } catch (e) {}
-    throw new Error('GitHub write failed HTTP ' + res.status + detail);
-  }
-}
 
 async function localGet(file) {
   try {
@@ -352,10 +198,6 @@ async function localGet(file) {
   }
 }
 
-async function localSet(file, payload) {
-  await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, JSON.stringify(payload, null, 2) + '\n', 'utf8');
-}
 
 function parseStored(value) {
   let parsed;
@@ -496,8 +338,8 @@ function isAllowedUrl(value, opts) {
 function corsHeaders() {
   return {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, x-admin-password',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '600'
   };
 }
