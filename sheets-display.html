@@ -568,6 +568,7 @@
     drawBox = shown ? { d: shown } : null;   
     var labels = live.sheetLabels || [];
     if (!labels.length || !(shown && shown.games && shown.games.length)) {
+      if (isPortraitMobile()) { renderMobile(); return; }
       main.innerHTML = '<div class="nogames">No games to display right now.</div>';
       return;
     }
@@ -1667,6 +1668,7 @@ var popKey = '', popTimer = null;
         if (typeof paint === 'function') paint();
       }
     } catch (e) {}
+    if (!live) render();
     setTimeout(function(){ if (ccmInput && (ccmInput.value || '').trim()) loadCcm(false); }, 700);
     if (window.__ccmTimer) clearInterval(window.__ccmTimer);
     window.__ccmTimer = setInterval(function(){
