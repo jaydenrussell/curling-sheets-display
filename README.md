@@ -118,22 +118,22 @@ The server defaults live near the top of `sheets-display.html` (`DEFAULT_TRYO` a
 
 ### Enable saving (one-time Vercel setup)
 
-Saving uses `api/site-config.mjs`. It needs an admin password plus one shared storage backend. Choose one:
+Saving uses `api/site-config.mjs`. No database is required. The admin password is only an environment variable (`SITE_CONFIG_PASSWORD`); shared storage is needed only so the saved settings JSON is the same for every viewer. Pick one backend:
 
-**Option A — Vercel KV / Upstash Redis (recommended, updates instantly):**
+**Simplest — GitHub repository file (no database, commits `site-config.json`):**
+
+1. Create a fine-grained GitHub token with **Contents: Read and write** access to this repository.
+2. Add Vercel environment variables:
+   - `SITE_CONFIG_PASSWORD` — admin password (not stored in the repo or database).
+   - `GITHUB_TOKEN` — the fine-grained token.
+   - Optional: `GITHUB_REPO` (default `jaydenrussell/curling-sheets-display`), `GITHUB_BRANCH` (default `main`), `GITHUB_CONFIG_PATH` (default `site-config.json`).
+3. Redeploy. Each save commits the JSON config to the repo and triggers a Vercel deploy; reads use the GitHub API so viewers see the new config right away.
+
+**Optional — Vercel KV / Upstash Redis (use this only if you'd rather store settings in a hosted key-value store instead of GitHub):**
 
 1. In the Vercel project, open **Storage** and create/connect an Upstash Redis (KV) database to the project.
 2. Add an environment variable `SITE_CONFIG_PASSWORD` with a password only admins know.
 3. Redeploy. The endpoint uses `KV_REST_API_URL` + `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`) automatically.
-
-**Option B — GitHub repository file (no extra service, commits `site-config.json`):**
-
-1. Create a fine-grained GitHub token with **Contents: Read and write** access to this repository.
-2. Add Vercel environment variables:
-   - `SITE_CONFIG_PASSWORD` — admin password.
-   - `GITHUB_TOKEN` — the fine-grained token.
-   - Optional: `GITHUB_REPO` (default `jaydenrussell/curling-sheets-display`), `GITHUB_BRANCH` (default `main`), `GITHUB_CONFIG_PATH` (default `site-config.json`).
-3. Redeploy. Each save commits the JSON config to the repo and triggers a Vercel deploy; reads use the GitHub API so viewers see the new config right away.
 
 For local testing, set `SITE_CONFIG_PASSWORD` and `SITE_CONFIG_LOCAL_FILE=.data/site-config.json` (not used on Vercel). Without a password/backend configured, Customize still previews locally, but Save reports that global saving is not set up.
 
