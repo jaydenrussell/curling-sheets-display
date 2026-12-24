@@ -1475,7 +1475,8 @@ var popKey = '', popTimer = null;
           clearTimeout(t0);
           var n = applyCcmHtml(ccmPayload(txt), true, auto && hadData);
           if (n) st('Loaded schedule · ' + n + ' games', true);
-          else if (!/no upcoming games to display/i.test(String(txt || ''))) st('That page has no games on it yet. Try again later, or use “Choose saved page”.', false);
+          else if (/no upcoming games to display/i.test(String(txt || ''))) st('No games to display today.', true);
+          else st('That page has no games on it yet. Try again later, or use “Choose saved page”.', false);
         }).catch(function(){
           clearTimeout(t0);
           st('Could not reach the schedule. Check the URL or your connection.', false);
@@ -1499,7 +1500,8 @@ var popKey = '', popTimer = null;
           var n = applyCcmHtml(ccmPayload(txt), true, auto && hadData);
           if (n) st('Loaded schedule · ' + n + ' games', true);
           else if (/no upcoming games to display/i.test(String(txt || ''))) {
-            // no games today — not a proxy failure; status already set
+            // no games today — not a proxy failure
+            st('No games to display today.', true);
           } else attempt(i + 1);
         }).catch(function(){
           clearTimeout(t);
