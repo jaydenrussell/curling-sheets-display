@@ -1049,7 +1049,7 @@ var popKey = '', popTimer = null;
     
     var nb = h12 + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes() + '<s>:' + (d.getSeconds() < 10 ? '0' : '') + d.getSeconds() + '</s><small>' + (h >= 12 ? 'PM' : 'AM') + '</small>';
     if (lastNb !== nb) { lastNb = nb; $('nbTime').innerHTML = nb; $('nbDate').textContent = DAYS[d.getDay()] + ' · ' + MONTHS[d.getMonth()] + ' ' + d.getDate(); }
-    if (d.getSeconds() === 0) render();   
+    if (d.getMinutes() % 5 === 0 && d.getSeconds() === 0) render();   
     rotate();
   }
   setInterval(tickClock, 250);   
