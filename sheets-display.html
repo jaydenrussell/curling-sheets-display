@@ -73,8 +73,6 @@
   #fx{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden;z-index:3;contain:strict}
   
   #pop{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden;z-index:4}
-  #msched{display:none}
-  .mcomm-label{display:none}
   .nogames{grid-column:1/-1;display:flex;align-items:center;justify-content:center;font:700 3vh 'Open Sans',Arial,sans-serif;color:var(--ink2);text-align:center;padding:4vh;min-height:40vh}
   .peek{position:absolute;width:19vh;height:19vh}
   .peek .in{width:100%;height:100%;transform:translateY(105%);animation:peek 2.2s cubic-bezier(.3,.7,.3,1) forwards}
@@ -322,42 +320,33 @@
   @media (orientation: portrait) and (max-width: 900px){
     html, body { height:auto !important; min-height:100%; overflow:visible; }
     body { display:block; min-height:100vh; }
-    .topbar{ position:sticky; top:0; z-index:40; height:auto; min-height:10vh; padding:6px 12px; font-size:clamp(26px,7vw,40px); gap:8px; flex-wrap:wrap; }
-    .topbar .tbst{ height:1.3em; order:1; }
-    .topbar .tbd,.topbar .tbtag,.topbar .tbm{ display:none; }
-    .topbar .tbt{ font-size:.95em; padding-right:0; order:2; margin-left:auto; }
-    .pvbtns{ top:11vh; right:10px; }
-    .pvbtns button{ font-size:16px; padding:10px 12px; }
-    .stage{ display:flex; flex-direction:column; flex:none; min-height:calc(100vh - 10vh); overflow:visible; }
+    .topbar{ position:sticky; top:0; z-index:40; height:auto; min-height:9vh; padding:6px 10px; font-size:clamp(24px,6vw,36px); gap:8px; flex-wrap:wrap; }
+    .topbar .tbd,.topbar .tbtag{ display:none; }
+    .topbar .tbm{ flex:1 1 auto; min-width:0; font-size:.85em; }
+    .topbar .tbm .nm{ white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .topbar .tbt{ font-size:.9em; padding-right:0; order:2; margin-left:auto; }
+    .pvbtns{ top:10vh; right:8px; }
+    .pvbtns button{ font-size:16px; padding:8px 10px; }
+    .stage{ display:flex; flex-direction:column; flex:none; min-height:calc(100vh - 9vh); overflow:visible; }
     .timescol{ display:none; }
-    .sheets{ display:block; flex:none; width:100%; }
-    #main{ display:none; }
-    #msched{ display:block; width:100%; padding:8px 8px 20px; }
+    .sheets{ display:block; flex:none; width:100%; min-height:0; }
+    #main{ display:block; width:100%; min-height:0; }
     #pop, .clock, #deck{ display:none !important; }
-    .mcomm-label{ display:none; }
-    body.has-side aside{ display:block; order:3; width:100%; height:auto; min-height:45vh; max-height:none; position:relative; overflow:hidden; border:0; border-top:3px solid var(--accent); border-radius:0; background:var(--ice); box-sizing:border-box; padding:16px 12px; margin:20px 0 12px; }
-    .mcard{ background:var(--pill-ink); border:1px solid var(--line); border-radius:14px; margin:0 0 8px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.06); }
-    body.dark .mcard{ background:rgba(0,0,0,.5); border-color:rgba(255,255,255,.14); }
-    body.dark .mrow:nth-child(even){ background:rgba(255,255,255,.04); }
+    body.has-side aside{ display:block; order:3; width:100%; height:auto; min-height:auto; max-height:none; position:relative; overflow:hidden; border:0; border-top:3px solid var(--accent); border-radius:0; background:var(--ice); box-sizing:border-box; padding:14px 12px; margin:16px 0 12px; }
     body.dark body.has-side aside{ background:rgba(0,0,0,.4); }
-    .mhead{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:8px 12px 6px; background:var(--pill); color:var(--pill-ink); }
-    .mcard.is-now .mhead{ background:var(--tick); }
-    .mtime{ font:900 clamp(22px,6.5vw,30px)/1 Montserrat,Arial,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:.01em; }
-    .mmeta{ font:700 12px/1.25 Open Sans,Arial,sans-serif; color:rgba(255,255,255,.78); text-align:right; }
-    .mrows{ display:flex; flex-direction:column; }
-    .mrow{ position:relative; display:block; padding:8px 10px; border-top:1px solid rgba(30,42,56,.08); overflow:hidden; min-height:44px; }
-    .mrow:nth-child(even){ background:rgba(128,128,128,.05); }
-    .mhouse{ position:absolute; top:50%; transform:translateY(-50%); width:56px; height:56px; opacity:.14; pointer-events:none; z-index:0; }
-    .mhouse.mhouse-l{ left:4px; }
-    .mhouse.mhouse-r{ right:4px; }
-    .mhouse .house.full{ width:100%;height:100%;aspect-ratio:1/1;display:block; }
-    .mmain{ position:relative; z-index:1; width:100%; }
-    .msheet{ font:900 11.5px/1.2 Montserrat,Arial,sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--ink2); margin-bottom:4px; }
-    .mteams{ display:flex; align-items:center; gap:8px; min-width:0; }
-    .mteam{ font:800 clamp(17px,5vw,24px)/1.15 Montserrat,Arial,sans-serif; min-width:0; overflow:hidden; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-word; flex:1 1 auto; }
-    .mvs{ flex:none; font:900 11px Montserrat,Arial,sans-serif; color:var(--accent); letter-spacing:.08em; }
-    .mempty{ padding:24px 16px; text-align:center; font:700 16px Open Sans,Arial,sans-serif; color:var(--ink2); }
+    .sheet{ padding:0 2vw; border-right:0; border-bottom:2px solid var(--line); }
+    .sheet:last-child{ border-bottom:0; }
+    main{ grid-template-columns:1fr; gap:0; }
+    .house{ width:min(100%,22vh); }
+    .mid{ padding:0.5vh 0 1vh; }
+    .num{ font-size:6vh; height:5vh; }
+    .dname{ font-size:2vh; height:7vh; }
+    .teams{ min-height:14vh; margin-top:.8vh; }
+    .team{ font-size:2.6vh; }
+    .vs{ font-size:1.3vh; }
+    .gtime{ font-size:2vh; }
     .try{ max-height:58vh; }
+    .nogames{ font:700 14px 'Open Sans',Arial,sans-serif; padding:6vh 2vh; min-height:auto; }
   }
   html.noclock #clock,html.noclock .dk-clock,html.noclock .dk-ap,html.noclock .dk-date,html.noclock .dk-cck,html.noclock .dk-ci-clk{visibility:hidden}
 </style>
@@ -371,12 +360,11 @@
 <body>
 <div class="topbar" id="topbar"><img class="tbst" src="static/brand/stone.svg" alt=""><span class="tbd" id="tbDate"></span><span class="tbm"><span class="tbtag on"><i></i><span>ON THE ICE</span></span><span class="tbtag nx"><span>NEXT ON THE ICE</span></span><span class="nm" id="tbName"></span><span class="at" id="tbAt"></span></span><span class="tbt"><span id="tbH"></span><span class="cl" id="tbC">:</span><span id="tbM"></span><small id="tbAp"></small></span></div>
 <div class="stage" id="stage">
-  <div class="mcomm-label" id="mcommLabel">Club communications</div>
   <aside id="side" data-part="side"></aside>
   <div class="timescol" id="timescol"></div>
   <!-- the clock is centred on the SHEETS, not the screen: it lives in the
        sheets' own box, so the picture panel never pushes it off centre -->
-  <div class="sheets"><main id="main"></main><div id="msched"></div><div id="pop"></div>
+  <div class="sheets"><main id="main"></main><div id="pop"></div>
   <div class="poppy tl"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#c8102e"><ellipse cx="50" cy="28" rx="24" ry="22"/><ellipse cx="72" cy="50" rx="22" ry="24"/><ellipse cx="50" cy="72" rx="24" ry="22"/><ellipse cx="28" cy="50" rx="22" ry="24"/></g><g fill="none" stroke="#8f0b20" stroke-width="2" opacity=".55"><path d="M50 22 Q50 34 50 40"/><path d="M78 50 Q66 50 60 50"/><path d="M50 78 Q50 66 50 60"/><path d="M22 50 Q34 50 40 50"/></g><circle cx="50" cy="50" r="12" fill="#111"/><circle cx="46" cy="46" r="3" fill="#444"/></svg></div><div class="poppy tr"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#c8102e"><ellipse cx="50" cy="28" rx="24" ry="22"/><ellipse cx="72" cy="50" rx="22" ry="24"/><ellipse cx="50" cy="72" rx="24" ry="22"/><ellipse cx="28" cy="50" rx="22" ry="24"/></g><g fill="none" stroke="#8f0b20" stroke-width="2" opacity=".55"><path d="M50 22 Q50 34 50 40"/><path d="M78 50 Q66 50 60 50"/><path d="M50 78 Q50 66 50 60"/><path d="M22 50 Q34 50 40 50"/></g><circle cx="50" cy="50" r="12" fill="#111"/><circle cx="46" cy="46" r="3" fill="#444"/></svg></div><div class="poppy bl"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#c8102e"><ellipse cx="50" cy="28" rx="24" ry="22"/><ellipse cx="72" cy="50" rx="22" ry="24"/><ellipse cx="50" cy="72" rx="24" ry="22"/><ellipse cx="28" cy="50" rx="22" ry="24"/></g><g fill="none" stroke="#8f0b20" stroke-width="2" opacity=".55"><path d="M50 22 Q50 34 50 40"/><path d="M78 50 Q66 50 60 50"/><path d="M50 78 Q50 66 50 60"/><path d="M22 50 Q34 50 40 50"/></g><circle cx="50" cy="50" r="12" fill="#111"/><circle cx="46" cy="46" r="3" fill="#444"/></svg></div><div class="poppy br"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#c8102e"><ellipse cx="50" cy="28" rx="24" ry="22"/><ellipse cx="72" cy="50" rx="22" ry="24"/><ellipse cx="50" cy="72" rx="24" ry="22"/><ellipse cx="28" cy="50" rx="22" ry="24"/></g><g fill="none" stroke="#8f0b20" stroke-width="2" opacity=".55"><path d="M50 22 Q50 34 50 40"/><path d="M78 50 Q66 50 60 50"/><path d="M50 78 Q50 66 50 60"/><path d="M22 50 Q34 50 40 50"/></g><circle cx="50" cy="50" r="12" fill="#111"/><circle cx="46" cy="46" r="3" fill="#444"/></svg></div>
   <div class="clock" id="clock">
     <div class="date" id="date">&nbsp;</div>
@@ -439,19 +427,6 @@
       '<circle cx="50" cy="50" r="4"  fill="' + ci + '"/>' +
       '</svg>';
   }
-  function fullHouse(i){
-    var own = (live && live.sheetHouses && i != null) ? live.sheetHouses[String(i + 1)] : null;
-    var c12 = 'var(--ring12)', c4 = 'var(--ring4)', ci = 'var(--house-ice)';
-    if (own && (own.ref || own.url)) return '<svg class="house full" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-      '<image href="' + esc(own.url && /^\/static\//.test(own.url) ? own.url : own.ref) + '" x="2" y="2" width="96" height="96"/></svg>';
-    if (own) { c12 = esc(own.ring12); c4 = esc(own.ring4); ci = esc(own.ice); }
-    return '<svg class="house full" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-      '<circle cx="50" cy="50" r="48" fill="' + c12 + '"/>' +
-      '<circle cx="50" cy="50" r="32" fill="' + ci + '"/>' +
-      '<circle cx="50" cy="50" r="16" fill="' + c4 + '"/>' +
-      '<circle cx="50" cy="50" r="4"  fill="' + ci + '"/>' +
-      '</svg>';
-  }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
   var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -488,7 +463,6 @@
   function render(){
     if (!live) {
       var _m = document.getElementById('main'); if (_m) _m.innerHTML = '<div class="nogames">No games to display right now.</div>';
-      var _s = document.getElementById('msched'); if (_s) _s.innerHTML = '<div class="mempty">No games to display right now.</div>';
       return;
     }
     if (live && !live.paused && live.ccmBlocks && live.ccmBlocks.length) {
@@ -568,14 +542,13 @@
     drawBox = shown ? { d: shown } : null;   
     var labels = live.sheetLabels || [];
     if (!labels.length || !(shown && shown.games && shown.games.length)) {
-      if (isPortraitMobile()) { renderMobile(); return; }
       main.innerHTML = '<div class="nogames">No games to display right now.</div>';
       return;
     }
     r.setProperty('--cols', String(Math.max(1, labels.length)));
     main.classList.toggle('dense', labels.length >= 7 || (hasSide && labels.length >= 5));
     main.classList.toggle('few', labels.length >= 1 && labels.length <= 3);
-    if (isPortraitMobile()) { renderMobile(); return; }   
+    /* mobile handled by CSS only */   
 
     
     
@@ -617,78 +590,7 @@
     fitLogos(main);
   }
   
-  var mobileKey = '';
-  function isPortraitMobile(){
-    return !!(window.matchMedia && window.matchMedia('(orientation: portrait) and (max-width: 900px)').matches);
-  }
-  function mobileBlocks(){
-    var blocks = (live && live.ccmBlocks) || [];
-    if (blocks && blocks.length) {
-      return blocks.map(function(b){
-        var d = b.date instanceof Date ? b.date : new Date(b.date);
-        if (isNaN(d.getTime())) return null;
-        return {
-          label: b.label || fmtTime(wall(d)),
-          date: d,
-          sheets: b.sheets || [],
-          games: (b.games || []).slice()
-        };
-      }).filter(function(b){ return b && b.games && b.games.length; });
-    }
-    var out = [], cur = live && live.current, nxt = live && live.next;
-    function add(draw){
-      if (!draw || !draw.games || !draw.games.length) return;
-      var d = new Date(draw.startsAt);
-      if (isNaN(d.getTime())) return;
-      out.push({ label: fmtTime(wall(d)), date: d, sheets: draw.games.map(function(g){ return g.sheet; }), games: draw.games.slice() });
-    }
-    add(cur); add(nxt);
-    return out;
-  }
-  function renderMobile(){
-    var host = $('msched'); if (!host) return;
-    var blocks = mobileBlocks();
-    var key = blocks.map(function(b){
-      return b.label + '|' + b.date.getTime() + '|' + b.games.map(function(g){ return g.sheet + ':' + g.a + ':' + g.b; }).join(';');
-    }).join('#');
-    if (key === mobileKey) return;
-    mobileKey = key;
-    if (!blocks.length) { host.innerHTML = '<div class="mempty">No games to display right now.</div>'; return; }
-    var nowTs = Date.now(), curIdx = -1;
-    blocks.forEach(function(b, i){ if (b.date.getTime() <= nowTs) curIdx = i; });
-    host.innerHTML = blocks.map(function(b, bi){
-      var d = wall(b.date);
-      var today = wall(new Date()), tomorrow = wall(new Date(nowTs + 864e5));
-      var day = d.toDateString() === today.toDateString() ? 'Today' :
-                d.toDateString() === tomorrow.toDateString() ? 'Tomorrow' :
-                DAYS[d.getDay()] + ' ' + MONTHS[d.getMonth()] + ' ' + d.getDate();
-      var rows = b.games.map(function(g, i){
-        var si = b.sheets.indexOf(g.sheet);
-        if (si < 0) si = i;
-        var sheet = g.sheet != null ? g.sheet : (b.sheets[si] != null ? b.sheets[si] : (si + 1));
-        return '<article class="mrow">' +
-          '<div class="mhouse mhouse-l">' + fullHouse(si) + '</div>' +
-          '<div class="mhouse mhouse-r">' + fullHouse(si) + '</div>' +
-          '<div class="mmain">' +
-            '<div class="msheet">Sheet ' + esc(sheet) + '</div>' +
-            '<div class="mteams">' +
-              '<span class="mteam">' + esc(g.a || '—') + '</span>' +
-              '<span class="mvs">VS</span>' +
-              '<span class="mteam">' + esc(g.b || '—') + '</span>' +
-            '</div>' +
-          '</div>' +
-        '</article>';
-      }).join('');
-      return '<section class="mcard' + (bi === curIdx ? ' is-now' : '') + '">' +
-        '<header class="mhead"><div class="mtime">' + esc(b.label || fmtTime(wall(b.date))) + '</div>' +
-        '<div class="mmeta">' + esc(day) + ' · ' + b.games.length + (b.games.length === 1 ? ' game' : ' games') + '</div></header>' +
-        '<div class="mrows">' + rows + '</div>' +
-      '</section>';
-    }).join('');
-  }
-  window.addEventListener('resize', function(){
-    if (isPortraitMobile()) renderMobile(); else render();
-  });
+  /* mobile viewport handled by CSS only - no separate render path */
 
   function fitLogos(host){
     Array.prototype.forEach.call((host || main).querySelectorAll('.logos'), function(el){
@@ -1010,7 +912,6 @@ var popKey = '', popTimer = null;
   
   function fitTop(){
     var tb = $('topbar'); if (!document.body.classList.contains('tb')) return;
-    if (isPortraitMobile()) { tb.style.fontSize = ''; return; }
     var k = 1; tb.style.fontSize = '';
     for (var i = 0; i < 12 && (tb.scrollWidth > tb.clientWidth + 1 || $('tbName').scrollWidth > $('tbName').clientWidth + 1); i++) { k -= 0.05; tb.style.fontSize = 'calc(var(--tbH,7vh) * ' + k.toFixed(2) + ')'; }
   }
