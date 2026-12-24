@@ -486,7 +486,11 @@
 
   
   function render(){
-    if (!live) return;
+    if (!live) {
+      var _m = document.getElementById('main'); if (_m) _m.innerHTML = '<div class="nogames">No games to display right now.</div>';
+      var _s = document.getElementById('msched'); if (_s) _s.innerHTML = '<div class="mempty">No games to display right now.</div>';
+      return;
+    }
     if (live && !live.paused && live.ccmBlocks && live.ccmBlocks.length) {
       var _now = Date.now();
       var _blocks = live.ccmBlocks;
@@ -1435,6 +1439,7 @@ var popKey = '', popTimer = null;
       var games = ccmParseGames(html);
       if (!games || !games.length) {
         var _noGames = /no upcoming games to display/i.test(String(html || ''));
+        if (_noGames) { raw = null; live = null; try { localStorage.removeItem('ccmCache'); } catch (e) {} render(); }
         if (!silent) setStatus(_noGames ? 'No games to display today.' : 'no games found on that page — check the URL, or use “Choose saved page”', false);
         return 0;
       }
