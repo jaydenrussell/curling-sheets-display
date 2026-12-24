@@ -392,11 +392,11 @@
   var $ = function(id){ return document.getElementById(id); };
   var main = $('main');
   
+  // Global display configuration — one source of truth for every device/viewer.
+  // Change these values here to update the experience for everyone.
   var TRYO = { ad: true, msg: false, logos: false, theme: 'snow', pop: true, next: false, houses: false, place: 'top', hs: 50, letters: '0', sheets: null, times: true, timesSide: 'left', dark: true, adUrl: 'https://simcoecurlingclub.ca/index.php?option=com_content&view=article&id=448&tmpl=component', sidePos: 'left', sideW: 33, adFit: true, adZoom: 1.5 };
-  try { var _saved = JSON.parse(localStorage.getItem('tryo') || 'null'); if (_saved && typeof _saved === 'object') Object.assign(TRYO, _saved); } catch(e) {}
   if (TRYO.dark === true || TRYO.dark === '1' || TRYO.dark === 'true') document.body.classList.add('dark');
   if (TRYO.place === 'top') document.body.classList.add('tb');
-  window.addEventListener('beforeunload', function(){ try { localStorage.setItem('tryo', JSON.stringify(TRYO)); } catch(e){} });
   
   var live = null, raw = null, lastKey = '';
   
@@ -1062,7 +1062,6 @@ var popKey = '', popTimer = null;
       try { adInput.value = TRYO.adUrl || ''; } catch(e){}
       function saveAdUrl(){
         TRYO.adUrl = adInput.value.trim();
-        try { localStorage.setItem('tryo', JSON.stringify(TRYO)); } catch(e2){}
       }
       adInput.addEventListener('input', saveAdUrl);
       adInput.addEventListener('change', function(){ saveAdUrl(); redraw(); });
@@ -1071,7 +1070,7 @@ var popKey = '', popTimer = null;
         if (e.key === 'Enter') { e.preventDefault(); saveAdUrl(); redraw(); }
       });
     }
-    var zoomEl = document.getElementById('adZoom'); if (zoomEl) zoomEl.addEventListener('change', function(){ TRYO.adZoom = parseFloat(zoomEl.value)||1; try { localStorage.setItem('tryo', JSON.stringify(TRYO)); } catch(e2){} redraw(); });
+    var zoomEl = document.getElementById('adZoom'); if (zoomEl) zoomEl.addEventListener('change', function(){ TRYO.adZoom = parseFloat(zoomEl.value)||1; redraw(); });
 
     var redraw = function(){ if (!raw) return; live = tryView(raw); lastKey = ''; render(); if (typeof paint === 'function') paint(); };
     var paint = function(){
@@ -1089,13 +1088,12 @@ var popKey = '', popTimer = null;
         if (showTimes && hasCcm) drawCcmTimes((live && live.ccmBlocks) || raw.ccmBlocks, raw.ccmCurIdx || 0);
         else tc.innerHTML = '';
       }
-      try { localStorage.setItem('tryo', JSON.stringify(TRYO)); } catch(e) {}
     };
-    p.addEventListener('click', function(e){ var b = e.target.closest('.chips button'); if (!b) return; var g = b.parentNode.dataset.grp; TRYO[g] = (g === 'hs' || g === 'sheets' || g === 'sideW') ? Number(b.dataset.v) : b.dataset.v; try { localStorage.setItem('tryo', JSON.stringify(TRYO)); } catch(e2) {} document.getElementById('err').classList.add('hid'); paint(); redraw(); });
+    p.addEventListener('click', function(e){ var b = e.target.closest('.chips button'); if (!b) return; var g = b.parentNode.dataset.grp; TRYO[g] = (g === 'hs' || g === 'sheets' || g === 'sideW') ? Number(b.dataset.v) : b.dataset.v; document.getElementById('err').classList.add('hid'); paint(); redraw(); });
     p.addEventListener('click', function(e){ var r = e.target.closest('[data-k],[data-th]'); if (r) flip(r); });
     p.addEventListener('keydown', function(e){ var r = e.target.closest('[data-k],[data-th]'); if (r && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); flip(r); } });
     if ($('tryNext')) $('tryNext').addEventListener('click', function(){ TRYO.next = !TRYO.next; paint(); redraw(); });
-    $('tryHide').addEventListener('click', function(){ try { localStorage.setItem('tryo', JSON.stringify(TRYO)); } catch(e){} try { var u = (document.getElementById('ccmUrl')||{}).value; if (u) localStorage.setItem('ccmUrl', u); } catch(e){} p.classList.add('hid'); });
+    $('tryHide').addEventListener('click', function(){ p.classList.add('hid'); });
     var tT = null, tShow = function(ms){ $('pvBtns').classList.add('on'); clearTimeout(tT); tT = setTimeout(function(){ $('pvBtns').classList.remove('on'); }, ms || 4000); };
     var tLabel = function(){ $('pvFull').textContent = document.fullscreenElement ? '✕' : '⛶'; };
     document.addEventListener('mousemove', function(){ tShow(3000); });
@@ -1455,7 +1453,6 @@ var popKey = '', popTimer = null;
       var inp = document.getElementById('ccmUrl');
       var url = (inp && inp.value || '').trim();
       if (!url) { if (!auto) setCcmStatus('Paste the CCM screen URL first', false); return; }
-      try { localStorage.setItem('ccmUrl', url); } catch (e) {}
       var hadData = !!(raw && raw.current && raw.current.games && raw.current.games.length);
       var sameOrigin = ccmSameOrigin(url);
       function st(msg, ok){ setCcmStatus(msg, ok, auto && hadData); }
@@ -1515,21 +1512,10 @@ var popKey = '', popTimer = null;
     var CCM_DEFAULT_URL = 'https://simcoecurlingclub.ca/index.php?option=com_curling&view=tss&layout=screen&tmpl=component_only';
     var ccmInput = document.getElementById('ccmUrl');
     if (ccmInput) {
-      try {
-        var savedCcmUrl = localStorage.getItem('ccmUrl');
-        ccmInput.value = (savedCcmUrl && savedCcmUrl.trim()) ? savedCcmUrl : CCM_DEFAULT_URL;
-      } catch (e) { ccmInput.value = CCM_DEFAULT_URL; }
-      function saveCcmUrl(){
-        var v = ccmInput.value.trim();
-        if (v) { try { localStorage.setItem('ccmUrl', v); } catch (e) {} }
-      }
-      ccmInput.addEventListener('input', saveCcmUrl);
-      ccmInput.addEventListener('change', saveCcmUrl);
-      ccmInput.addEventListener('blur', saveCcmUrl);
+      ccmInput.value = CCM_DEFAULT_URL;
       ccmInput.addEventListener('keydown', function(e){
         if (e.key === 'Enter') {
           e.preventDefault();
-          saveCcmUrl();
           loadCcm(false);
         }
       });

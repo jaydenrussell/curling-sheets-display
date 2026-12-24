@@ -101,7 +101,7 @@ The tests mock the upstream fetch and cover the allowed host, blocked host, pref
 
 - The schedule page is public. The proxy does not forward cookies.
 - The display does not use public CORS proxies or analytics/tracking scripts. It calls only the configured `CCM_PROXY_URL`.
-- The CCM URL and side-panel URL are saved in this browser’s `localStorage`. They are per browser and per origin; the preview and the deployed site are different origins, so the value won’t carry over between them.
+- All display settings (theme/dark mode, communications URL, side panel layout, CCM URL) are global constants at the top of `sheets-display.html` (`TRYO` and `CCM_DEFAULT_URL`), so every viewer on every device gets the same experience. The Customize panel is a temporary session preview only; to change the deployed experience, edit those constants and redeploy.
 - The proxy allowlist is intentionally narrow. If you point it at another club, add that host to `ALLOWED_HOSTS` in `api/ccm-proxy.mjs` or `worker/ccm-proxy.js`.
 - This repository contains no secrets. Keep `esphome/secrets.yaml` and similar local secret files out of any repo that contains them.
 - Check your Vercel plan for commercial-use terms if this is a commercial deployment. Hobby is intended for non-commercial/personal use.
